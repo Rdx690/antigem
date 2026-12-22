@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit
 import ai.antigem.i18n.L
 
 private const val TAG = "AppUpdateManager"
-private const val DEFAULT_VERSION_URL = "https://raw.githubusercontent.com/antigem/antigem/main/version.json"
+private const val DEFAULT_VERSION_URL = "https://raw.githubusercontent.com/Rdx690/antigem/main/version.json"
 // the updater's prefs (UpdateCheckWorker keeps its "last notified" version there too)
 private const val UPDATE_PREFS = "app_update_prefs"
 // the version_code beta updates were turned on at (on a beta build: the beta's own, kept up to date by offNoticeDue)
@@ -119,7 +119,7 @@ class AppUpdateManager(private val context: Context) {
         try {
             val request = Request.Builder()
                 .url(versionJsonUrl)
-                .header("User-Agent", "antiGem-Updater/${BuildConfig.VERSION_NAME}")
+                .header("User-Agent", "VFXAI-Updater/${BuildConfig.VERSION_NAME}")
                 .header("Cache-Control", "no-cache")
                 .build()
 
@@ -138,8 +138,8 @@ class AppUpdateManager(private val context: Context) {
 
             val release = releaseFor(JSONObject(rawJson)) ?: return@withContext Result.success(null)
 
-            // each release (tag v<version>) has the app as AntiGem-v<version>.apk, the chroot build as
-            // AntiGem-v<version>-chroot.apk and the x86_64 build as AntiGem-v<version>-x86_64.apk
+            // each release (tag v<version>) has the app as VFXAI-v<version>.apk, the chroot build as
+            // VFXAI-v<version>-chroot.apk and the x86_64 build as VFXAI-v<version>-x86_64.apk
             // (scripts/build_all_apks.sh): an install keeps getting its own kind
             val downloadUrl = apkUrl(release.name, BuildConfig.APK_SUFFIX)
 
@@ -204,14 +204,14 @@ class AppUpdateManager(private val context: Context) {
     }
 
     private fun apkUrl(versionName: String, suffix: String) =
-        "https://github.com/antigem/antigem/releases/download/v$versionName/AntiGem-v$versionName$suffix.apk"
+        "https://github.com/Rdx690/antigem/releases/download/v$versionName/VFXAI-v$versionName$suffix.apk"
 
     /** Whether the release file is on GitHub (a release is published before CI has uploaded its APKs). */
     private fun isPublished(url: String): Boolean = try {
         val probe = Request.Builder()
             .url(url)
             .head()
-            .header("User-Agent", "antiGem-Updater/${BuildConfig.VERSION_NAME}")
+            .header("User-Agent", "VFXAI-Updater/${BuildConfig.VERSION_NAME}")
             .build()
         httpClient.newCall(probe).execute().use { it.isSuccessful || it.isRedirect }
     } catch (_: Exception) {
@@ -219,7 +219,7 @@ class AppUpdateManager(private val context: Context) {
     }
 
     /**
-     * The chroot build (AntiGem-v<version>-chroot.apk) for an install of the normal build, which has no Ubuntu chroot:
+     * The chroot build (VFXAI-v<version>-chroot.apk) for an install of the normal build, which has no Ubuntu chroot:
      * try the newest compatible release first, then this app's own version. Both use the same package and key.
      */
     suspend fun findChrootBuild(versionJsonUrl: String = DEFAULT_VERSION_URL): Result<String> = withContext(Dispatchers.IO) {
@@ -227,7 +227,7 @@ class AppUpdateManager(private val context: Context) {
             val latest = runCatching {
                 val request = Request.Builder()
                     .url(versionJsonUrl)
-                    .header("User-Agent", "antiGem-Updater/${BuildConfig.VERSION_NAME}")
+                    .header("User-Agent", "VFXAI-Updater/${BuildConfig.VERSION_NAME}")
                     .header("Cache-Control", "no-cache")
                     .build()
                 httpClient.newCall(request).execute().use { r ->
@@ -258,7 +258,7 @@ class AppUpdateManager(private val context: Context) {
         try {
             val request = Request.Builder()
                 .url(downloadUrl)
-                .header("User-Agent", "antiGem-Updater/${BuildConfig.VERSION_NAME}")
+                .header("User-Agent", "VFXAI-Updater/${BuildConfig.VERSION_NAME}")
                 .build()
 
             val response = httpClient.newCall(request).execute()

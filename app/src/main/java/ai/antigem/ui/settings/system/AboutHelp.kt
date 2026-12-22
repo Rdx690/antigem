@@ -28,6 +28,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.widget.Toast
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -35,6 +36,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
 
 @Composable
 internal fun AboutHelp(support: Boolean, open: (SettingsSection) -> Unit) {
@@ -147,6 +150,16 @@ internal fun AppInformation() {
         }
     ConnectionColumn {
         ConnectionCard {
+            Image(
+                painter = painterResource(R.drawable.vfx_ai_logo),
+                contentDescription = "VFX AI logo",
+                modifier = Modifier.fillMaxWidth().heightIn(max = 150.dp).clip(RoundedCornerShape(14.dp)),
+                contentScale = ContentScale.Fit
+            )
+            Spacer(Modifier.height(10.dp))
+            Text("VFX AI", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("Branding by SOURAJITVFX", fontSize = 12.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ai.antigem.ui.components.AppIconImage(null, Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)))
                 Column(Modifier.weight(1f)) {
@@ -207,8 +220,8 @@ internal fun AppInformation() {
                 SettingsGroupLabel(details.resourcesRepository)
                 SettingsRowGroup(listOf(
                     link(details.discordCommunity, stringResource(R.string.discord_invite_url), Icons.Outlined.Forum),
-                    link(details.githubRepository, "https://github.com/antigem/antigem", Icons.Outlined.Code),
-                    link(details.releaseChangelogs, "https://github.com/antigem/antigem/releases", Icons.Outlined.History)
+                    link(details.githubRepository, "https://github.com/Rdx690/antigem", Icons.Outlined.Code),
+                    link(details.releaseChangelogs, "https://github.com/Rdx690/antigem/releases", Icons.Outlined.History)
                 ))
             }
         }

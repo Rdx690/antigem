@@ -1174,6 +1174,14 @@ class OpenCodeChatBackend(
 
     override suspend fun killRunningCommand(command: RunningCommand): Boolean = withContext(worker) {
         val id = command.conversationId
+        if (command.killScope == RunningCommandKillScope.COMMAND) {
+            if (attachedId != id || !canStop(command, RunningCommandKillScope.COMMAND)) return@withContext false
+            val path = "/shell/${command.id}"
+            val shell = client.get(path).getOrNull().obj().o("data") ?: return@withContext false
+            if (shell.str("status") != "running" || shell.o("metadata").str("sessionID") != id ||
+                !canStop(command, RunningCommandKillScope.COMMAND)) return@withContext false
+            return@withContext client.api("DELETE", path).isSuccess
+        }
         val turn = command.turnId ?: return@withContext false
         if (!canStop(command, RunningCommandKillScope.TURN) || command.isBackground || attachedId != id ||
             queueTurn.value != QueueTurn(id, turn) || !transcript.isLiveShell(command.toolCallId)) return@withContext false

@@ -71,7 +71,7 @@ class AgyChatBackend(
 
     override suspend fun killRunningCommand(command: RunningCommand): Boolean {
         val index = command.stepIndex ?: return false
-        if (!canStop(command, RunningCommandKillScope.COMMAND) || command.isBackground ||
+        if (!canStop(command, RunningCommandKillScope.COMMAND) ||
             activeStreamConversationId != command.conversationId) return false
         return agyHubClient.cancelCascadeSteps(command.conversationId, listOf(index)).isSuccess
     }

@@ -158,6 +158,7 @@ class CodexChatBackend(
     private val commands = MutableStateFlow<List<RunningCommand>>(emptyList())
     override val runningCommands = commands.asStateFlow()
     private var commandsConnected = false
+    private val processes = CodexProcesses()
 
     override suspend fun killRunningCommand(command: RunningCommand): Boolean = withContext(worker) {
         val id = command.conversationId
@@ -2234,6 +2235,7 @@ class CodexChatBackend(
                     }
                     "exited" -> {
                         commands.value = emptyList()
+                        processes.clear()
                         shadows.clear()
                         transcript.settleAll()
                         // every running turn ended with the process
@@ -2285,6 +2287,7 @@ class CodexChatBackend(
             if (method == "turn/completed") titleRuns[tid]?.complete(titleAnswers.remove(tid))
             return
         }
+        if (tid != null) processes.accept(tid, method, p)
         when (method) {
             "serverRequest/resolved" -> if (key != null) {
                 val expired = pendingAll.remove(key)
@@ -2353,7 +2356,8 @@ class CodexChatBackend(
             }
             return
         }
-        if (changed) emitSoon()
+        // A late exit may be absent from a reloaded completed turn.
+        if (changed || (method == "item/completed" && p.o("item").str("type") == "commandExecution")) emitSoon()
     }
 
     /** Every model Codex offers, hidden ones included (the title model can be hidden). */
@@ -2463,6 +2467,7 @@ class CodexChatBackend(
 
     /** Everything that may have been missed while the event stream was down (on [worker]). */
     private suspend fun resync() {
+        processes.clear()
         scheduleRefresh()
         attachedId?.takeIf { it in createdSnapshot() }?.let { reload(it, latestOnly = true) }
     }
@@ -2491,7 +2496,7 @@ class CodexChatBackend(
         if (loadingHistory) return
         val mine = pendingAll.values.filter { it.threadId == id }
         val awaiting = mine.filter { !it.isQuestion }.mapNotNull { it.itemId }.toSet()
-        commands.value = transcript.runningCommands(awaiting).map {
+        commands.value = (transcript.runningCommands(awaiting) + processes.background(id)).map {
             if (commandsConnected) it else it.copy(state = CommandState.UNCONFIRMED)
         }
         val question = mine.firstOrNull { it.isQuestion }?.let { q ->

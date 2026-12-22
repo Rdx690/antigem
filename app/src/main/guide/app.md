@@ -30,7 +30,7 @@ Choose Add variable in the picker to create text or a Bash script reference. Sav
 Fill context variables applies to all regular chats. With it off, placeholders stay as written. Jarvis keeps placeholders. Tap Preview draft to see current values before saving the entry. Scripts run on send when enabled. To include a script’s output in the preview, tap Run script preview only for a script you trust. Tap Close, then Save to keep the entry.
 
 ## Which agent to configure
-Antigravity uses the agy hub. Check the account or custom provider, CLI and connection. Its cloud chats run on a separate machine. A phone file path alone cannot give that machine a file.
+Antigravity uses the agy hub. Check the account, CLI and connection. Its cloud chats run on a separate machine. A phone file path alone cannot give that machine a file.
 Claude Code uses the Claude CLI. Check sign-in or provider credentials, chat defaults, permission rules and memory in its own settings.
 Codex has account, usage, providers and permission settings. Plan mode and reasoning effort, when offered, are in the sliders menu.
 OpenCode uses its own server and providers. Build and Plan are modes inside OpenCode. They do not switch the chat to a different coding agent.

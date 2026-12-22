@@ -34,6 +34,11 @@
 
 [Alpha onboarding](#2026-12-16--alpha-onboarding) and the [first-launch warning](#2026-12-17--alpha-onboarding--first-launch-warning) are separate changes. Source changes only, awaiting authorized verification.
 
+## 2026-12-22 · 8.8 · Global context variables
+
+- Compared the pinned Eta `ui/components/SettingsTextField.kt` draft and selection handling. AntiGem keeps its Material dialog and uses selection-aware fields for insertion in the title and instructions. The picker reuses the shared Settings switch and variable editor. Draft preview uses the entry formatter and expands script output only after a separate explicit action.
+- Source changes only. Compilation and phone review remain pending, including selection replacement, keyboard focus, nested cancellation and script failures.
+
 ## Phase log
 
 ### 2026-12-21 · Phase 5 · Slash search

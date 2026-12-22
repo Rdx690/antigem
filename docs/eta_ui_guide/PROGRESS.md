@@ -41,6 +41,12 @@
 
 ## Phase log
 
+### 2026-12-22 · Phases 4 and 6 · Teams member activity
+
+Compared Mangi-11/Eta [ChatMessageItem](https://github.com/Mangi-11/Eta/blob/0fbbd4b0b1a3559815bbc3f2cb830db529775e95/app/src/main/kotlin/io/github/mangi/eta/ui/components/chat/ChatMessageItem.kt#L514-L562), [SubagentActivitySheet](https://github.com/Mangi-11/Eta/blob/0fbbd4b0b1a3559815bbc3f2cb830db529775e95/app/src/main/kotlin/io/github/mangi/eta/ui/components/chat/SubagentActivitySheet.kt#L319-L345) and ConversationPanePanel in the pinned checkout (GPL-3.0). Group bubbles adapt the prompt corners and padding for both sides, with one external sender label and face per short run. The work sheet uses the shared picker at 76% height and expands to a read-only session. AntiGem retains its Material drawer and nests sessions under group rows.
+
+Debug compilation and 61 Teams and drawer unit tests passed. Host SQLite covered 325 messages across 10 windows. Android instrumentation, phone review and memory profiling remain pending.
+
 ### 2026-12-21 · Phase 5 · Slash search
 
 Compared the pinned Eta [model picker](https://github.com/Mangi-11/Eta/blob/0fbbd4b0b1a3559815bbc3f2cb830db529775e95/app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentModelPicker.kt#L654-L684) and [provider filtering](https://github.com/Mangi-11/Eta/blob/0fbbd4b0b1a3559815bbc3f2cb830db529775e95/app/src/main/kotlin/io/github/mangi/eta/ui/model/AgentModelPickerUiState.kt#L168-L178) (GPLv3). AntiGem keeps grouped browsing for `/` and the plugin browser. Typed searches rank skills and commands together, with exact names first. The popup returns to the top when a late agent response changes the leading match.

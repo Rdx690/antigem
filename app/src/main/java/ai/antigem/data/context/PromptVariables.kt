@@ -147,7 +147,8 @@ internal object PromptVariables {
                             if (scripts++ < MAX_SCRIPTS_PER_SEND && left > 0 && state.value.enabled) {
                                 withTimeoutOrNull(left) { runScript(source.value) }
                             } else null
-                        } else source?.value
+                        }
+                        else -> source?.value
                     }
                 }
                 val value = resolved[name]?.replace("</antigem-expansion>", "</antigem-expansion\u2060>")

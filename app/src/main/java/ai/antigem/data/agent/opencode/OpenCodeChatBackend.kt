@@ -1308,6 +1308,29 @@ class OpenCodeChatBackend(
         }
     }
 
+    /** Detached, preview-only read. No shared transcript, selection or loadOlder state. */
+    internal suspend fun previewPage(id: String, cursor: String?, detail: String?): Pair<List<ChatMessage>, String?> {
+        var limit = 32
+        val query = cursor?.let { "cursor=" + java.net.URLEncoder.encode(it, "UTF-8") } ?: "order=desc"
+        while (true) {
+            val page = try {
+                client.memoryMessages("/session/$id/message?limit=$limit&$query&antigem_preview=1") {}
+            } catch (e: MemoryPageTooLarge) {
+                if (limit == 1) throw e
+                limit /= 2
+                continue
+            }
+            val transcript = OpenCodeTranscript(id)
+            transcript.loadHistory(checkNotNull(page.a("data")).map { checkNotNull(it.obj()) }, active = false)
+            if (detail != null) {
+                val msg = checkNotNull(transcript.messageOfTool(detail))
+                val data = client.messagePage("/session/$id/message/$msg").getOrThrow().first
+                transcript.applyFullMessage(checkNotNull(data.o("data")))
+            }
+            return transcript.toChatMessages(id) to page.o("cursor").str("next")?.takeIf { it.isNotBlank() }
+        }
+    }
+
     /** Newest page first. Discard each transcript once memory has extracted its text. */
     internal suspend fun memoryPages(id: String, tailOnly: Boolean, consume: (List<ChatMessage>) -> Boolean) {
         var limit = if (tailOnly) 32 else 100

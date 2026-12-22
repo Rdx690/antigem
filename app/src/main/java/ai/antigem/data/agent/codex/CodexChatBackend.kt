@@ -1554,6 +1554,47 @@ class CodexChatBackend(
         }
     }
 
+    /** Detached, preview-only read. No shared transcript, selection or loadOlder state. */
+    internal suspend fun previewPage(id: String, cursor: String?, detail: String?): Pair<List<ChatMessage>, String?> {
+        var limit = 4
+        while (true) {
+            val response = client.rpcSized("thread/turns/list", buildJsonObject {
+                put("threadId", id)
+                put("limit", limit)
+                put("itemsView", "full")
+                put("sortDirection", "desc")
+                cursor?.let { put("cursor", it) }
+            }, preview = true, bounded = true)
+            if (response.exceptionOrNull() is MemoryPageTooLarge && limit > 1) {
+                limit /= 2
+                continue
+            }
+            val page = response.getOrThrow().first.obj()
+            val transcript = CodexTranscript(id, host)
+            transcript.loadHistory(checkNotNull(page.a("data")).map { checkNotNull(it.obj()) }.asReversed(), active = false)
+            if (detail != null) {
+                val (turnId, itemId) = checkNotNull(transcript.itemOf(detail))
+                var next: String? = null
+                var attempts = 0
+                do {
+                    val items = client.rpcSized("thread/items/list", buildJsonObject {
+                        put("threadId", id)
+                        put("turnId", turnId)
+                        put("limit", 8)
+                        next?.let { put("cursor", it) }
+                    }, bounded = true).getOrThrow().first.obj()
+                    val item = items.a("data").orEmpty().mapNotNull { it.obj()?.o("item") }.firstOrNull { it.str("id") == itemId }
+                    if (item != null) {
+                        transcript.applyFullItem(turnId, item)
+                        break
+                    }
+                    next = items.str("nextCursor")?.takeIf { it.isNotBlank() }
+                } while (next != null && ++attempts < 20)
+            }
+            return transcript.toChatMessages(id, emptySet(), null) to page.str("nextCursor")?.takeIf { it.isNotBlank() }
+        }
+    }
+
     /** Newest page first. Discard each transcript once memory has extracted its text. */
     internal suspend fun memoryPages(id: String, tailOnly: Boolean, consume: (List<ChatMessage>) -> Boolean) {
         var cursor: String? = null

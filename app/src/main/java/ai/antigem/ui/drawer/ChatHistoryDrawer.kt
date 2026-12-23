@@ -1116,6 +1116,19 @@ internal fun chatActionGroups(
                 )
             }
         })
+        add(action(Icons.Outlined.PictureAsPdf, "Export PDF") {
+            AppToastHelper.showToast("Creating PDF…", ChatToastType.INFO)
+            scope.launch(Dispatchers.IO) {
+                ConversationExportHelper.exportConversation(
+                    context = context,
+                    conversationId = conv.id,
+                    title = conv.title,
+                    loadAgentMessages = claudeActions?.takeIf { isAgentConv }?.let { a -> suspend { a.loadMessages(conv.id) } },
+                    format = ConversationExportHelper.ExportFormat.PDF,
+                    snackbarHostState = snackbarHostState
+                )
+            }
+        })
         // an icon on the home screen that opens this chat (Settings → Home screen has widgets too)
         if (!conv.readOnly && conv.parentConversationId == null) add(action(Icons.Outlined.AppShortcut, L.common.addToHomeScreen) {
             ai.antigem.data.homescreen.HomeShortcuts.pinChat(context, conv.id, conv.agent, conv.title)

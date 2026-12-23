@@ -3,6 +3,8 @@ package ai.antigem.ui.components
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.graphics.Paint
+import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -32,13 +34,14 @@ object ConversationExportHelper {
 
     enum class ExportFormat(val extension: String, val mimeType: String, private val displayNameText: () -> String) {
         MARKDOWN("md", "text/markdown", { L.components.conversationExportHelper.markdownMd }),
-        HTML("html", "text/html", { L.components.conversationExportHelper.standaloneHtmlHtml })
+        HTML("html", "text/html", { L.components.conversationExportHelper.standaloneHtmlHtml }),
+        PDF("pdf", "application/pdf", { "PDF (.pdf)" })
     ;
     val displayName: String get() = displayNameText()
 }
 
     /**
-     * Exports a conversation by ID, saving it to Downloads/AntiGem/Exports and opening it.
+     * Exports a conversation by ID, saving it to Downloads/VFX AI/Exports and opening it.
      * [loadAgentMessages]: set for a Claude / OpenCode / Codex chat, which loads its messages from that agent (its
      * errors are shown as they are); null for an Antigravity chat, which loads from the hub.
      */
@@ -77,13 +80,14 @@ object ConversationExportHelper {
 
             val fileName = ConversationExportCore.sanitizeExportFileName(title, format.extension)
 
-            val content = when (format) {
-                ExportFormat.MARKDOWN -> ConversationExportCore.generateMarkdown(title, conversationId, messages)
-                ExportFormat.HTML -> ConversationExportCore.generateHtml(title, conversationId, messages)
+            val bytes = when (format) {
+                ExportFormat.MARKDOWN -> ConversationExportCore.generateMarkdown(title, conversationId, messages).toByteArray(Charsets.UTF_8)
+                ExportFormat.HTML -> ConversationExportCore.generateHtml(title, conversationId, messages).toByteArray(Charsets.UTF_8)
+                ExportFormat.PDF -> generatePdf(title, conversationId, messages)
             }
 
-            // Save to Downloads/AntiGem/Exports
-            val (savedUri, mimeType, savedFileName) = saveToAntiGemExports(context, fileName, content, format.mimeType)
+            // Save to Downloads/VFX AI/Exports through MediaStore on modern Android.
+            val (savedUri, mimeType, savedFileName) = saveToAntiGemExports(context, fileName, bytes, format.mimeType)
 
             withContext(Dispatchers.Main) {
                 if (savedUri != null) {
@@ -134,16 +138,15 @@ object ConversationExportHelper {
     private fun saveToAntiGemExports(
         context: Context,
         fileName: String,
-        content: String,
+        bytes: ByteArray,
         mimeType: String
     ): Triple<Uri?, String, String> {
-        val bytes = content.toByteArray(Charsets.UTF_8)
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val contentValues = ContentValues().apply {
                     put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
                     put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/AntiGem/Exports")
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/VFX AI/Exports")
                     put(MediaStore.MediaColumns.IS_PENDING, 1)
                 }
 
@@ -162,7 +165,7 @@ object ConversationExportHelper {
 
                 return Triple(itemUri, mimeType, fileName)
             } else {
-                val downloadsDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "AntiGem/Exports")
+                val downloadsDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "VFX AI/Exports")
                 if (!downloadsDir.exists()) downloadsDir.mkdirs()
                 val targetFile = File(downloadsDir, fileName)
                 targetFile.writeBytes(bytes)
@@ -175,8 +178,96 @@ object ConversationExportHelper {
                 return Triple(fileUri, mimeType, fileName)
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Failed saving to AntiGem/Exports: ${e.message}", e)
+            Log.e(TAG, "Failed saving to VFX AI/Exports: ${e.message}", e)
             return Triple(null, mimeType, fileName)
         }
+    }
+
+    /** Creates a dependency-free A4 PDF so export works offline without a third-party app. */
+    private fun generatePdf(title: String, conversationId: String, messages: List<ChatMessage>): ByteArray {
+        val document = PdfDocument()
+        val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.rgb(30, 36, 48)
+            textSize = 11f
+        }
+        val headingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.rgb(20, 65, 120)
+            textSize = 14f
+            isFakeBoldText = true
+        }
+        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.BLACK
+            textSize = 20f
+            isFakeBoldText = true
+        }
+        val lines = ArrayList<Pair<String, Paint>>()
+        lines += (title.ifBlank { "VFX AI Conversation" } to titlePaint)
+        lines += ("Conversation ID: $conversationId" to bodyPaint)
+        lines += ("Generated by VFX AI" to bodyPaint)
+        lines += ("" to bodyPaint)
+        for (message in messages) {
+            val role = when (message.role) {
+                MessageRole.USER -> "User"
+                MessageRole.ASSISTANT -> "Assistant"
+                MessageRole.SYSTEM -> "System"
+                else -> message.role.name
+            }
+            lines += (role to headingPaint)
+            if (!message.thoughtText.isNullOrBlank()) lines += ("Thinking: ${message.thoughtText.trim()}" to bodyPaint)
+            if (message.attachments.isNotEmpty()) lines += ("Attachments: ${message.attachments.joinToString { it.name }}" to bodyPaint)
+            if (message.content.isNotBlank()) lines += (message.content.trim() to bodyPaint)
+            for (tool in message.toolCalls) {
+                lines += ("Tool: ${tool.name}  ${tool.command}" to bodyPaint)
+                if (tool.output.isNotBlank()) lines += (tool.output.trim() to bodyPaint)
+            }
+            lines += ("" to bodyPaint)
+        }
+
+        val pageWidth = 595
+        val pageHeight = 842
+        val left = 40f
+        val right = 555f
+        val top = 48f
+        val bottom = 796f
+        var pageNumber = 1
+        var pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create()
+        var page = document.startPage(pageInfo)
+        var canvas = page.canvas
+        var y = top
+        fun newPage() {
+            document.finishPage(page)
+            pageNumber++
+            pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create()
+            page = document.startPage(pageInfo)
+            canvas = page.canvas
+            y = top
+        }
+        for ((rawText, paint) in lines) {
+            val text = rawText.replace('\t', ' ').replace('\r', ' ')
+            if (text.isEmpty()) {
+                y += 12f
+                if (y > bottom) newPage()
+                continue
+            }
+            var remaining = text
+            while (remaining.isNotEmpty()) {
+                val count = paint.breakText(remaining, true, right - left, null).coerceAtLeast(1)
+                var cut = count.coerceAtMost(remaining.length)
+                if (cut < remaining.length) {
+                    val space = remaining.lastIndexOf(' ', cut - 1)
+                    if (space > 0) cut = space
+                }
+                val part = remaining.substring(0, cut).trimEnd()
+                if (y + 18f > bottom) newPage()
+                canvas.drawText(part, left, y, paint)
+                y += if (paint === titlePaint) 28f else 17f
+                remaining = remaining.substring(cut).trimStart()
+            }
+        }
+        document.finishPage(page)
+        val output = java.io.ByteArrayOutputStream()
+        document.writeTo(output)
+        document.close()
+        return output.toByteArray()
     }
 }

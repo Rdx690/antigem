@@ -30,7 +30,7 @@ import kotlin.math.roundToInt
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-// VFX AI's original keyboard behavior: apply the final inset on both open and
+// AntiGem's original keyboard behavior: apply the final inset on both open and
 // close. safeDrawing includes the animated IME, so unioning it with the target
 // would still follow every frame on the way down.
 @OptIn(ExperimentalLayoutApi::class)

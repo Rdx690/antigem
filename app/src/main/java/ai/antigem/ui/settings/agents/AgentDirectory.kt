@@ -163,7 +163,7 @@ internal fun AgentDirectory(
 }
 
 internal fun agentLocation(): String = when (GlobalContext.runPlace) {
-    GlobalContext.RunPlace.VFXAI -> L.common.thisPhone
+    GlobalContext.RunPlace.ANTIGEM -> L.common.thisPhone
     GlobalContext.RunPlace.CHROOT -> L.common.ubuntuChroot
     GlobalContext.RunPlace.SERVER -> L.common.server
     GlobalContext.RunPlace.PC -> ai.antigem.data.preferences.AuthPreferences.pcOverride?.pcName?.takeIf { it.isNotBlank() } ?: L.settings.agents.computer

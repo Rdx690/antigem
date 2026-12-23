@@ -488,8 +488,8 @@ private fun TerminalCard(state: AndroidDevManager.State, cardBg: Color, cardBord
     val repo = runCatching { ai.antigem.ui.browser.PluginRepositories.parse(state.source) }.getOrNull()
     val raw = "https://raw.githubusercontent.com/${repo?.slug ?: "antigem/antigem_plugins"}/${repo?.ref?.ifBlank { "main" } ?: "main"}/android-dev/skills/android-dev/scripts"
     val s = "\$PREFIX/share/antigem-android/android-setup.sh"
-    // In the Ubuntu chroot the script runs inside it, as root (VFX AI copies the files to /opt/antigem/share/antigem-android)
-    val c = "sudo env VFXAI_RUNTIME=chroot bash /opt/antigem/share/antigem-android/android-setup.sh"
+    // In the Ubuntu chroot the script runs inside it, as root (AntiGem copies the files to /opt/antigem/share/antigem-android)
+    val c = "sudo env ANTIGEM_RUNTIME=chroot bash /opt/antigem/share/antigem-android/android-setup.sh"
     val steps = if (state.chroot) listOf(
         L.settings.androidDev.n1TheSetupFilesAreIn to "$c help",
         L.settings.androidDev.n2KotlinJavaComposeBaseJava to "$c kotlin",

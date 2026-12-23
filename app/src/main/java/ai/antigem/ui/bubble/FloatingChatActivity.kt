@@ -30,7 +30,7 @@ import ai.antigem.AppViewMode
 import ai.antigem.MainActivity
 import ai.antigem.data.daemon.IdeDaemonManager
 import ai.antigem.data.homescreen.HomeLinks
-import ai.antigem.data.service.VFX AIService
+import ai.antigem.data.service.AntiGemService
 import ai.antigem.data.service.BackgroundRecovery
 import ai.antigem.theme.GeminiTheme
 import ai.antigem.theme.isSystemInDarkThemeRobust
@@ -66,7 +66,7 @@ class FloatingChatActivity : SafeComponentActivity() {
     override fun onStart() {
         super.onStart()
         ai.antigem.data.local.LocalServerManager.onChatVisible(applicationContext)
-        VFX AIService.startForChatScreen(this)
+        AntiGemService.startForChatScreen(this)
     }
 
     @Suppress("DEPRECATION")

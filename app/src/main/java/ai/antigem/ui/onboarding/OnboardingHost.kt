@@ -194,7 +194,7 @@ fun OnboardingHost(
 
                             SetupStep.PERMISSIONS -> PermissionsStep {
                                 // as when the old permissions screen closed: the background service may run now
-                                ai.antigem.data.service.VFX AIService.start(context, fromForeground = true)
+                                ai.antigem.data.service.AntiGemService.start(context, fromForeground = true)
                                 ai.antigem.data.local.LocalServerManager.autoStartOnAppLaunch(context)
                                 go(SetupStep.LINUX)
                             }

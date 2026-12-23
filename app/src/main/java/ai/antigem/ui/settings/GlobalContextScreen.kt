@@ -104,7 +104,7 @@ fun GlobalContextScreen() {
                 Spacer(Modifier.height(8.dp))
                 Text(
                     L.settings.globalContext.tellsTheAgentWhereItRuns(when (place) {
-                        GlobalContext.RunPlace.VFXAI -> L.settings.globalContext.antigemsBuiltInEnvironmentOnThis
+                        GlobalContext.RunPlace.ANTIGEM -> L.settings.globalContext.antigemsBuiltInEnvironmentOnThis
                         GlobalContext.RunPlace.CHROOT -> L.settings.globalContext.theUbuntuChrootOnThisPhone
                         GlobalContext.RunPlace.SERVER -> L.settings.globalContext.yourServer
                         GlobalContext.RunPlace.PC -> L.settings.globalContext.yourComputerThroughConnectToPc

@@ -135,7 +135,7 @@ internal fun ServerDraft.Paths() {
                 }
             }
         } else {
-            // ----- local binaries (VFX AI's built-in environment) -----
+            // ----- local binaries (AntiGem's built-in environment) -----
             Card(Modifier.searchableSetting(
                 SettingsSection.SERVER_PATHS, L.settings.serversSettings.agentPathsInAntigem, hint = L.settings.serversSettings.forAdvancedUseOnlyLeaveThem,
                 keywords = "binary location claude codex"

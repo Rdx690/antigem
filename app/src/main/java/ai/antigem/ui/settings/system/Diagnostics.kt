@@ -14,7 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import ai.antigem.data.remote.core.VFX AILiveDiagnostics
+import ai.antigem.data.remote.core.AntiGemLiveDiagnostics
 import ai.antigem.data.remote.inspector.NetworkInspectorManager
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
@@ -147,10 +147,10 @@ internal fun DiagnosticsSubScreen(
 @Composable
 private fun Telemetry() {
     DisposableEffect(Unit) {
-        VFX AILiveDiagnostics.attachViewer()
-        onDispose { VFX AILiveDiagnostics.detachViewer() }
+        AntiGemLiveDiagnostics.attachViewer()
+        onDispose { AntiGemLiveDiagnostics.detachViewer() }
     }
-    val snapshot by VFX AILiveDiagnostics.snapshot.collectAsState()
+    val snapshot by AntiGemLiveDiagnostics.snapshot.collectAsState()
     val t = L.settings.dialog
     ConnectionCard {
         Text(t.currentTelemetrySnapshot, Modifier.searchableSetting(SettingsSection.DIAGNOSTICS,

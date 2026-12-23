@@ -1,5 +1,5 @@
 // Adapted from Mangi-11/Eta 0fbbd4b, MarkdownStyle.kt and MarkdownContent.kt,
-// GPL-3.0, 2026-12-15. VFX AI keeps one lazy item per parsed block.
+// GPL-3.0, 2026-12-15. AntiGem keeps one lazy item per parsed block.
 package ai.antigem.ui.components
 
 import ai.antigem.theme.LocalChatType

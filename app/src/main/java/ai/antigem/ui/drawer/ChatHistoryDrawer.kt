@@ -476,7 +476,7 @@ internal fun ChatHistoryDrawer(
                             }
                         }
                         try {
-                            ai.antigem.data.service.VFX AIService.stop(context)
+                            ai.antigem.data.service.AntiGemService.stop(context)
                         } catch (e: Exception) {
                             Log.e("ChatHistoryDrawer", "Error stopping service", e)
                             try {

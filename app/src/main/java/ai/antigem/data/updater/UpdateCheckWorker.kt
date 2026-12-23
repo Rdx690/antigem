@@ -15,7 +15,6 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import ai.antigem.BuildConfig
 import ai.antigem.R
 import java.util.concurrent.TimeUnit
 import ai.antigem.i18n.L
@@ -97,12 +96,13 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
             context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
         }
 
-        // Opening the app runs the existing launch-time update check, which shows the update dialog.
-        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
-            ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        val pendingIntent = launchIntent?.let {
-            PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        // Link-only update notice: tapping it opens the published release APK URL directly.
+        val linkIntent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(info.downloadUrl)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
+        val pendingIntent = PendingIntent.getActivity(
+            context, 0, linkIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notif_antigem)
@@ -126,8 +126,7 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
         fun schedule(context: Context) {
             val interval = BackgroundUpdateCheck.get(context)
             val workManager = WorkManager.getInstance(context)
-            // debug builds never check for updates (see AppUpdateManager.checkForUpdates)
-            if (!interval.enabled || BuildConfig.DEBUG) {
+            if (!interval.enabled) {
                 workManager.cancelUniqueWork(WORK_NAME)
                 return
             }

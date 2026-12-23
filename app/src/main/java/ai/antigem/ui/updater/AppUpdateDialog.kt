@@ -409,7 +409,14 @@ fun AppUpdateDialog(
 
                         Button(
                             onClick = {
-                                if (downloadState is DownloadState.Completed) {
+                                if (ai.antigem.BuildConfig.DEBUG) {
+                                    val intent = android.content.Intent(
+                                        android.content.Intent.ACTION_VIEW,
+                                        android.net.Uri.parse(updateInfo.downloadUrl)
+                                    ).apply { addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK) }
+                                    context.startActivity(intent)
+                                    onDismiss()
+                                } else if (downloadState is DownloadState.Completed) {
                                     val file = (downloadState as DownloadState.Completed).file
                                     updateManager.installApk(file)
                                 } else if (downloadState !is DownloadState.Downloading) {
@@ -436,7 +443,7 @@ fun AppUpdateDialog(
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.a11yMinTouchTarget(LocalTalkBackOn.current).height(38.dp)
                         ) {
-                            val btnText = when (downloadState) {
+                            val btnText = if (ai.antigem.BuildConfig.DEBUG) "Open release link" else when (downloadState) {
                                 is DownloadState.Downloading -> L.updater.appUpdate.downloading
                                 is DownloadState.Completed -> L.common.install
                                 is DownloadState.Error -> L.common.retry

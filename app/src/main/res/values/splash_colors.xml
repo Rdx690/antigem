@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Startup splash and window background before the app's theme loads: deep navy (in light and dark mode),
+    <!-- Startup splash and window background before the app's theme loads: white (in light and dark mode),
          to match the Prism app-icon background, so the tap-to-open zoom flows straight into the splash -->
-    <color name="splash_bg">#FF0B1020</color>
-    <bool name="splash_light_bars">false</bool>
+    <color name="splash_bg">#FFFFFFFF</color>
+    <bool name="splash_light_bars">true</bool>
 </resources>

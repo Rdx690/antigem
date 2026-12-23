@@ -1,5 +1,5 @@
 // Placement follows Eta's AgentChatBody.kt (Mangi-11/Eta 0fbbd4b, GPL-3.0).
-// AntiGem keeps the count and its panel static and independent of the message list.
+// VFX AI keeps the count and its panel static and independent of the message list.
 package ai.antigem.ui.chat
 
 import ai.antigem.data.agent.CommandState

@@ -436,7 +436,7 @@ private fun HomeMenu() {
                 })
             DropdownMenuItem(text = { Text(L.netcap.ui.clearList) }, leadingIcon = { Icon(Icons.Outlined.DeleteSweep, null) },
                 onClick = { open = false; confirmClear = true })
-            // only whether to show one: the bubble when AntiGem may draw over other apps, else picture-in-picture
+            // only whether to show one: the bubble when VFX AI may draw over other apps, else picture-in-picture
             val context = LocalContext.current
             DropdownMenuItem(
                 text = {

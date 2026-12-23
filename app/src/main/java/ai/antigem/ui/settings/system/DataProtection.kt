@@ -16,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
-import ai.antigem.data.admin.AntiGemDeviceAdminReceiver
+import ai.antigem.data.admin.VFX AIDeviceAdminReceiver
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -71,21 +71,21 @@ private fun StorageAction() {
 internal fun DataProtectionSubScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var isAdminActive by remember { mutableStateOf(AntiGemDeviceAdminReceiver.isAdminActive(context)) }
+    var isAdminActive by remember { mutableStateOf(VFX AIDeviceAdminReceiver.isAdminActive(context)) }
     var isShieldEnabled by remember { mutableStateOf(ManageSpaceActivity.isShieldEnabled(context)) }
     var showDeactivateAdminDialog by remember { mutableStateOf(false) }
 
     val adminLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) {
-        isAdminActive = AntiGemDeviceAdminReceiver.isAdminActive(context)
+        isAdminActive = VFX AIDeviceAdminReceiver.isAdminActive(context)
     }
 
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-                isAdminActive = AntiGemDeviceAdminReceiver.isAdminActive(context)
+                isAdminActive = VFX AIDeviceAdminReceiver.isAdminActive(context)
                 isShieldEnabled = ManageSpaceActivity.isShieldEnabled(context)
             }
         }
@@ -113,15 +113,15 @@ internal fun DataProtectionSubScreen() {
                     SettingsSection.DATA_PROTECTION, L.settings.dialog.deactivateUninstallProtection)) { Text(t.deactivateUninstallProtection) }
             } else {
                 TextButton(onClick = {
-                    runCatching { adminLauncher.launch(AntiGemDeviceAdminReceiver.createActivationIntent(context)) }
-                        .onFailure { open(AntiGemDeviceAdminReceiver.createDeviceAdminSettingsIntent()) }
+                    runCatching { adminLauncher.launch(VFX AIDeviceAdminReceiver.createActivationIntent(context)) }
+                        .onFailure { open(VFX AIDeviceAdminReceiver.createDeviceAdminSettingsIntent()) }
                 }, modifier = Modifier.searchableSetting(SettingsSection.DATA_PROTECTION,
                     L.settings.dialog.activateUninstallProtection)) { Text(t.activateUninstallProtection) }
             }
             if (android.os.Build.VERSION.SDK_INT >= 33 && !isAdminActive) Text(t.sideloadedAppTipAndroid13If)
             TextButton(onClick = { open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))) },
                 modifier = Modifier.searchableSetting(SettingsSection.DATA_PROTECTION, L.settings.dialog.openAppInfo)) { Text(t.openAppInfo) }
-            TextButton(onClick = { open(AntiGemDeviceAdminReceiver.createDeviceAdminSettingsIntent()) },
+            TextButton(onClick = { open(VFX AIDeviceAdminReceiver.createDeviceAdminSettingsIntent()) },
                 modifier = Modifier.searchableSetting(SettingsSection.DATA_PROTECTION, L.settings.dialog.openSystemDeviceAdminAppsList)) {
                 Text(t.openSystemDeviceAdminAppsList)
             }
@@ -155,10 +155,10 @@ internal fun DataProtectionSubScreen() {
                 Button(
                     onClick = {
                         showDeactivateAdminDialog = false
-                        AntiGemDeviceAdminReceiver.deactivateAdmin(context)
+                        VFX AIDeviceAdminReceiver.deactivateAdmin(context)
                         scope.launch {
                             delay(300)
-                            isAdminActive = AntiGemDeviceAdminReceiver.isAdminActive(context)
+                            isAdminActive = VFX AIDeviceAdminReceiver.isAdminActive(context)
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)

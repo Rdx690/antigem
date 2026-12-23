@@ -38,7 +38,7 @@ object ConversationExportHelper {
 }
 
     /**
-     * Exports a conversation by ID, saving it to Downloads/AntiGem/Exports and opening it.
+     * Exports a conversation by ID, saving it to Downloads/VFX AI/Exports and opening it.
      * [loadAgentMessages]: set for a Claude / OpenCode / Codex chat, which loads its messages from that agent (its
      * errors are shown as they are); null for an Antigravity chat, which loads from the hub.
      */
@@ -82,8 +82,8 @@ object ConversationExportHelper {
                 ExportFormat.HTML -> ConversationExportCore.generateHtml(title, conversationId, messages)
             }
 
-            // Save to Downloads/AntiGem/Exports
-            val (savedUri, mimeType, savedFileName) = saveToAntiGemExports(context, fileName, content, format.mimeType)
+            // Save to Downloads/VFX AI/Exports
+            val (savedUri, mimeType, savedFileName) = saveToVFX AIExports(context, fileName, content, format.mimeType)
 
             withContext(Dispatchers.Main) {
                 if (savedUri != null) {
@@ -131,7 +131,7 @@ object ConversationExportHelper {
         }
     }
 
-    private fun saveToAntiGemExports(
+    private fun saveToVFX AIExports(
         context: Context,
         fileName: String,
         content: String,
@@ -143,7 +143,7 @@ object ConversationExportHelper {
                 val contentValues = ContentValues().apply {
                     put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
                     put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/AntiGem/Exports")
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/VFX AI/Exports")
                     put(MediaStore.MediaColumns.IS_PENDING, 1)
                 }
 
@@ -162,7 +162,7 @@ object ConversationExportHelper {
 
                 return Triple(itemUri, mimeType, fileName)
             } else {
-                val downloadsDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "AntiGem/Exports")
+                val downloadsDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "VFX AI/Exports")
                 if (!downloadsDir.exists()) downloadsDir.mkdirs()
                 val targetFile = File(downloadsDir, fileName)
                 targetFile.writeBytes(bytes)
@@ -175,7 +175,7 @@ object ConversationExportHelper {
                 return Triple(fileUri, mimeType, fileName)
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Failed saving to AntiGem/Exports: ${e.message}", e)
+            Log.e(TAG, "Failed saving to VFX AI/Exports: ${e.message}", e)
             return Triple(null, mimeType, fileName)
         }
     }

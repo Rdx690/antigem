@@ -1116,7 +1116,7 @@ internal fun chatActionGroups(
                 )
             }
         })
-        add(action(Icons.Outlined.PictureAsPdf, "Export PDF") {
+        add(action(Icons.Outlined.Description, "Export PDF") {
             AppToastHelper.showToast("Creating PDF…", ChatToastType.INFO)
             scope.launch(Dispatchers.IO) {
                 ConversationExportHelper.exportConversation(

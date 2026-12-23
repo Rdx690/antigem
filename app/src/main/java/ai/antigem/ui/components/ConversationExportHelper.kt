@@ -213,7 +213,8 @@ object ConversationExportHelper {
                 else -> message.role.name
             }
             lines += (role to headingPaint)
-            if (!message.thoughtText.isNullOrBlank()) lines += ("Thinking: ${message.thoughtText.trim()}" to bodyPaint)
+            val thoughtText = message.thoughtText
+            if (!thoughtText.isNullOrBlank()) lines += ("Thinking: ${thoughtText.trim()}" to bodyPaint)
             if (message.attachments.isNotEmpty()) lines += ("Attachments: ${message.attachments.joinToString { it.name }}" to bodyPaint)
             if (message.content.isNotBlank()) lines += (message.content.trim() to bodyPaint)
             for (tool in message.toolCalls) {

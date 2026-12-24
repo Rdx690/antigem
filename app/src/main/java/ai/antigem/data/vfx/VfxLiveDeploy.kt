@@ -66,7 +66,10 @@ object VfxLiveDeploy {
         appendLine("  http://<phone-ka-IP>:8080/" + slug + "/ wala link — MOBILE DATA OFF hone pe bhi")
         appendLine("  chalega, kyunki ye tumhare phone ke andar ka network hai.")
         appendLine("- Asli PUBLIC domain (pure internet se) sirf data/internet ON pe banta hai:")
-        appendLine("  bash live-domain.sh  ->  random trycloudflare.com / lhr.life domain milega.")
+        appendLine("  bash live-domain.sh  ->  random domain milega (cloudflared / localhost.run /")
+        appendLine("  serveo teeno free raste auto-try hote hain; tunnel girne pe supervisor khud")
+        appendLine("  restart karta hai — domain hamesha chalu rehta hai jab tak internet ON hai.")
+        appendLine("  Ek saath local + public:  PUBLIC=1 bash start-live.sh")
         appendLine()
         appendLine("## Band karne ke liye")
         appendLine("   bash stop-live.sh      (Termux)")
@@ -208,6 +211,11 @@ if [ -f live.pid ]; then
 fi
 nohup bash -c 'while true; do python3 live_server.py; sleep 2; done' > live.log 2>&1 &
 echo %%D%%! > live.pid
+if [ "%%D%%{PUBLIC:-0}" = "1" ]; then
+  nohup bash live-domain.sh > domain.log 2>&1 &
+  echo %%D%%! > domain.pid
+  echo "Public domain bhi ON hai — domain.log me random domain link dikhega."
+fi
 sleep 2
 echo "--- LIVE chal gaya ---"
 cat live.log
@@ -223,26 +231,59 @@ if [ -f live.pid ]; then
   kill "%%D%%(cat live.pid)" 2>/dev/null
   rm -f live.pid
 fi
+if [ -f domain.pid ]; then
+  kill "%%D%%(cat domain.pid)" 2>/dev/null
+  rm -f domain.pid
+fi
 command -v pkill >/dev/null 2>&1 && pkill -f live_server.py 2>/dev/null
+command -v pkill >/dev/null 2>&1 && pkill -f live-domain.sh 2>/dev/null
+command -v pkill >/dev/null 2>&1 && pkill -f cloudflared 2>/dev/null
+command -v pkill >/dev/null 2>&1 && pkill -f localhost.run 2>/dev/null
+command -v pkill >/dev/null 2>&1 && pkill -f serveo.net 2>/dev/null
 command -v termux-wake-unlock >/dev/null 2>&1 && termux-wake-unlock
 echo "Live band ho gaya."
 """
 
     private const val LIVE_DOMAIN = """
 #!/usr/bin/env bash
-# Auto PUBLIC domain — iske liye internet (mobile data / WiFi) ON hona chahiye.
-# Random domain milega: trycloudflare.com (cloudflared) ya lhr.life (localhost.run).
+# Public LIVE domain supervisor — hamesha chalu rakho.
+# Internet ON hone pe ek auto random public domain banegi; tunnel girne pe
+# khud restart hoga. Teeno free raste try hote hain: cloudflared, phir
+# localhost.run / serveo (ssh) baari-baari.
 cd "%%D%%(dirname "%%D%%0")" || exit 1
+trap 'echo "Public domain band ho gaya."; exit 0' INT TERM
 PORT=8080
 [ -f live.port ] && PORT="%%D%%(cat live.port)"
-echo "Public domain bana raha hoon (localhost port %%D%%PORT)..."
-if command -v cloudflared >/dev/null 2>&1; then
-  cloudflared tunnel --url "http://127.0.0.1:%%D%%PORT"
-elif command -v ssh >/dev/null 2>&1; then
-  ssh -o StrictHostKeyChecking=no -o ServerAliveInterval=30 -R 80:127.0.0.1:%%D%%PORT localhost.run
-else
-  echo "Pehle ek baar install karo:  pkg install -y cloudflared openssh"
-  echo "Phir dobara chalao:  bash live-domain.sh"
-fi
+TRY=0
+echo "Public domain supervisor shuru (local port %%D%%PORT) — band karne ke liye Ctrl+C"
+while true; do
+  if command -v curl >/dev/null 2>&1; then
+    if ! curl -s --max-time 3 -o /dev/null "http://127.0.0.1:%%D%%PORT/"; then
+      echo "Local server port %%D%%PORT pe nahi mila — pehle bash start-live.sh chalao. 10 sec me dobara check..."
+      sleep 10
+      [ -f live.port ] && PORT="%%D%%(cat live.port)"
+      continue
+    fi
+  fi
+  if command -v cloudflared >/dev/null 2>&1; then
+    echo ">> Cloudflare public domain bana raha hoon (link neeche aayega)..."
+    cloudflared tunnel --url "http://127.0.0.1:%%D%%PORT"
+  elif command -v ssh >/dev/null 2>&1; then
+    TRY=%%D%%(( %%D%%TRY + 1 ))
+    if [ %%D%%(( %%D%%TRY % 2 )) -eq 1 ]; then
+      echo ">> localhost.run public domain bana raha hoon (link neeche aayega)..."
+      ssh -o StrictHostKeyChecking=no -o ServerAliveInterval=30 -R 80:127.0.0.1:%%D%%PORT localhost.run
+    else
+      echo ">> serveo public domain bana raha hoon (link neeche aayega)..."
+      ssh -o StrictHostKeyChecking=no -o ServerAliveInterval=30 -R 80:localhost:%%D%%PORT serveo.net
+    fi
+  else
+    echo "Pehle ek baar install karo:  pkg install -y cloudflared openssh  (10 sec me dobara check hoga)"
+    sleep 10
+    continue
+  fi
+  echo "Tunnel band hua — 5 sec me dobara shuru karta hoon (hamesha chalu rakhna hai)..."
+  sleep 5
+done
 """
 }

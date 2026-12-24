@@ -1,16 +1,13 @@
 {
-  "version_code": 175,
-  "version_name": "2.1.0",
+  "version_code": 176,
+  "version_name": "2.1.1",
   "min_supported_version_code": 2,
   "changelog": [
-    "NEW VFX AI Studio (floating switcher ka sparkle icon): one prompt creates VFX videos, full songs with lyrics and music, playable games, images, animations and production scripts — the built-in engines need no API key",
-    "Animated VFX AI opening splash: sparkles, a shine sweep over the logo and the title coming alive, every time the app opens",
-    "All-in-one AI brain picker: Auto, free Pollinations, or your own key for OpenRouter, Groq, Gemini, DeepSeek, Mistral, OpenAI or any OpenAI-compatible endpoint — and Claude Code, Codex, Antigravity, OpenCode and DeepSeek Harness stay one tap away in chat for real code and app projects",
-    "Game maker: describe an idea and get a playable game file (runner, snake, shooter or memory) with touch and keyboard controls, ready to preview, save and share",
-    "Music maker: a full song from one prompt — lyrics (verse, chorus, bridge), chords, tempo and a real audio track you can play and share",
-    "Video/VFX maker renders a finished MP4 on the phone itself: rain, fire, galaxy, ocean, neon, aurora and more, with your title in the video",
-    "Send any VFX script, song or game brief straight to your coding agent in chat and it builds the full project in the IDE",
-    "Stronger update alerts: when a new version is released, a high-priority notification opens the in-app update dialog, and the app rechecks for updates the moment you tap it"
+    "NEW Code/App mode in VFX AI Studio: one prompt becomes complete runnable Python, Node.js or HTML code (calculator, games, todo, servers, web pages and more) saved with a README and openable in the IDE — the built-in offline generator needs no key and has no usage limit",
+    "Termux Live deploy: HTML and Node-server results get a one-tap live server with auto-generated links that keep working with mobile data off (same Wi-Fi/hotspot), plus a Termux deploy kit with start/stop scripts and wake-lock",
+    "Public live domain, always on: a free auto-domain supervisor (Cloudflare, localhost.run, serveo) with automatic restart keeps your HTML reachable from the internet whenever data is on — or start local + public together with PUBLIC=1",
+    "More glass themes: five one-tap glass presets (Crystal Clear, Light Frost, Classic Frost, Deep Frost, Ultra Frost) in Settings → Appearance → Glass & motion, with the blur range extended up to 220%",
+    "New accent colors Indigo, Lime and Amber for Monet themes, plus the usual polish and fixes"
   ],
   "is_critical": false,
   "beta": {

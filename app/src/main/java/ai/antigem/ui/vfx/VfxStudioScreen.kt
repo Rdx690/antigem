@@ -557,12 +557,18 @@ fun VfxStudioScreen(
                         label = { Text(L.vfx.studio.mediaModel) }, singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    if (provider.free) {
+                        FreeModelChips(mediaModelText) { mediaModelText = it }
+                    }
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
                         value = codeModelText, onValueChange = { codeModelText = it },
                         label = { Text(L.vfx.studio.codeModel) }, singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    if (provider.free) {
+                        FreeModelChips(codeModelText) { codeModelText = it }
+                    }
                     if (provider.models.isNotEmpty()) {
                         Spacer(Modifier.height(8.dp))
                         Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -910,6 +916,29 @@ fun VfxStudioScreen(
             }
         }
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun FreeModelChips(current: String, onPick: (String) -> Unit) {
+    Spacer(Modifier.height(6.dp))
+    Text(L.vfx.studio.freeNoKey, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+    Spacer(Modifier.height(4.dp))
+    Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (model in listOf("openai-fast", "openai-large")) {
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = if (current == model) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                onClick = { onPick(model) }
+            ) {
+                Text(
+                    model,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (current == model) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
     }
 }
 

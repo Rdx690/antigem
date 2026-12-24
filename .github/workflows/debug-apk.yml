@@ -27,9 +27,19 @@ jobs:
       - name: Build debug APK
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug -Pchroot=false
+          set -o pipefail
+          ./gradlew :app:assembleDebug -Pchroot=false 2>&1 | tee build.log
           mkdir -p output
           cp app/build/outputs/apk/debug/antiGem-debug.apk output/VFXAI-v$(python3 scripts/release_version.py name)-debug.apk
+
+      # Logs can be hard to reach from some networks: on failure, publish the tail of the build output as a release.
+      - name: Publish build log on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tail -n 250 build.log > build-tail.txt 2>/dev/null || echo "No build log captured." > build-tail.txt
+          gh release create buildlog-${{ github.run_number }} -t "Build log ${{ github.run_number }}" -F build-tail.txt --prerelease --target ${{ github.sha }} || true
 
       - name: Publish debug APK release
         uses: softprops/action-gh-release@v2

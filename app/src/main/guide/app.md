@@ -76,6 +76,18 @@ Teams groups AI members with roles, tasks and their own conversations. Member pr
 In a group, team or side chat, tap the activity row above the composer to follow the current member. Tap the work summary under a new reply to see the steps recorded for that reply. Expand a tool to see its command and result. Thinking appears only when the agent provides it.
 Choose Open full chat for a read-only view of the member’s session. Expand the group in the chat drawer to open a member directly or revisit Earlier sessions. Use Older messages, Newer messages and Latest to move through history. Previous steps and Next steps move within long pages. For a large result, use View output when available. Older replies without a work link can still be explored through the drawer.
 
+## VFX AI Studio (video, song, game, image, animation)
+Open the sparkle page from the floating switcher (the sparkle icon in the pill). One prompt creates things in seven modes: AI Chat/Code, Video/VFX, Music/Song, Game, Image, Animation and Script.
+- Video/VFX renders a finished MP4 on the phone itself (theme from your words: rain, fire, galaxy, ocean, neon, aurora and more; pick 3/5/8/10 seconds). If the phone encoder refuses, a live animation file is saved instead.
+- Music/Song writes full lyrics (verse/chorus/bridge) and renders a real audio track (lofi, sad, party, devotional, rap, rock, electronic, romantic, pop by your words). Play it in the studio or share the file.
+- Game builds a playable single-file game (runner, snake, shooter or memory) you can preview in the studio, save and share; Animation builds a live canvas animation the same way.
+- Image uses the free Flux model (needs internet, no key). Script writes a production script (scenes, camera, dialogue, VFX, sound) with render notes.
+- The AI brain card picks the model: Auto/Pollinations free (no key), your own key for OpenRouter, Groq, Gemini, DeepSeek, Mistral, OpenAI or a custom endpoint (the key stays on this phone), or the coding agents. Turns that need internet fall back to the built-in engines when offline.
+- "Use online AI brain first" (on for Chat, off otherwise) asks the chosen model before the built-in writer; either way you get a result.
+- Send to AI chat hands the script/song/game brief to your coding agent (Antigravity, Claude Code, Codex, OpenCode, DeepSeek Harness), which builds the full project in the IDE and previews it in the browser. Chat mode without a brain shows the same brief with the steps to connect one.
+- Creations are saved under the app's VFXStudio folder (video, music, image, games, animations, scripts); tap one to open it, share it, or delete it.
+- A new app version also announces itself: the background check (Settings -> Updates, every 12 hours by default) posts a notification that opens the in-app update dialog.
+
 ## Missing options, errors and recovery
 First identify the agent, model, connection and exact message. Check whether the relevant agent or feature is enabled. Some controls depend on installed components, the CPU architecture, release channel, account, permissions or server mode.
 For display issues check Appearance for themes, fonts, text size and glass effects. Chat & navigation controls message details, shortcuts and layout. A solid menu can be a device fallback.

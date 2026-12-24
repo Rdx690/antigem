@@ -21,4 +21,6 @@ enum class AppViewMode {
     NETWORK,
     /** Teams: AI members and their chats (docs/teams), kept once opened */
     TEAMS,
+    /** VFX AI Studio: one prompt creates video/VFX, music/song, games, images, animations and scripts (data/vfx) */
+    VFX,
 }

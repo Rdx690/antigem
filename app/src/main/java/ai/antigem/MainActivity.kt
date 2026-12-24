@@ -56,6 +56,9 @@ class MainActivity : ComponentActivity() {
     /** A two-finger tap anywhere opens/closes the page overview (only while the overview is in use, see setContent). */
     private val twoFingerTaps = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     @Volatile private var twoFingerTapEnabled = false
+    /** A tap on the "new version" notification: the app re-checks and shows the update dialog at once. */
+    private val openUpdateRequest = kotlinx.coroutines.flow.MutableStateFlow(false)
+
     private val twoFingerTapDetector by lazy {
         ai.antigem.ui.components.TwoFingerTapDetector(android.view.ViewConfiguration.get(this).scaledTouchSlop.toFloat())
     }
@@ -205,6 +208,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val app = application as AntiGemApplication
         if (!app.waitingForAlpha) prepareMain(savedInstanceState)
+        if (intent?.getBooleanExtra(ai.antigem.data.updater.EXTRA_OPEN_UPDATE, false) == true) openUpdateRequest.value = true
 
         setContent {
             if (!mainReady) {
@@ -239,6 +243,7 @@ class MainActivity : ComponentActivity() {
                     "FILES" -> AppViewMode.FILES
                     "RUN" -> AppViewMode.RUN
                     "TEAMS" -> AppViewMode.TEAMS
+                    "VFX" -> AppViewMode.VFX
                     "NETWORK" -> if (ai.antigem.data.netcap.NetcapFeature.isActive(this@MainActivity)) AppViewMode.NETWORK else AppViewMode.CHAT
                     else -> AppViewMode.CHAT
                 }
@@ -339,6 +344,8 @@ class MainActivity : ComponentActivity() {
             val updateManager = remember { ai.antigem.data.updater.AppUpdateManager(this@MainActivity) }
 
             var appUpdateCheckDone by remember { mutableStateOf(false) }
+            // the animated VFX AI opening splash (shown once per fresh start, tap to skip)
+            var showVfxSplash by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
             // beta updates turned off by themselves with this stable version: told once, after the app's update dialog
             var showBetaOffNotice by remember { mutableStateOf(false) }
             // the settings file was found damaged and rebuilt (AuthPreferences.rebuildSettings): told once, after the update notices
@@ -350,6 +357,15 @@ class MainActivity : ComponentActivity() {
                     pendingUpdateInfo = info
                 }
                 appUpdateCheckDone = true
+            }
+
+            // tapped the background "new version" notification: check again now, the dialog queue shows it
+            val openUpdateRequested by openUpdateRequest.collectAsState()
+            LaunchedEffect(openUpdateRequested) {
+                if (openUpdateRequested) {
+                    openUpdateRequest.value = false
+                    updateManager.checkForUpdates().onSuccess { info -> if (info != null) pendingUpdateInfo = info }
+                }
             }
 
             // The app in a community language: its update is looked for in the background each time the app comes to the
@@ -838,6 +854,29 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
 
+                                // VFX AI Studio (one prompt -> video, song, game, image, animation, script):
+                                // composed once opened, then kept like Run so playback/previews survive
+                                var hasEverOpenedVfx by remember { mutableStateOf(false) }
+                                if (currentViewMode == AppViewMode.VFX) hasEverOpenedVfx = true
+                                PaneBox(visibleMode == AppViewMode.VFX,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .paneLayer(nav, AppViewMode.VFX)
+                                        .pageSnapshotSource(AppViewMode.VFX, pageOverviewInUse)
+                                        .hiddenWhileOffscreen(visibleMode == AppViewMode.VFX)
+                                ) {
+                                    if (hasEverOpenedVfx) {
+                                        ai.antigem.ui.vfx.VfxStudioScreen(
+                                            isVisible = visibleMode == AppViewMode.VFX,
+                                            onClose = { if (history.activeMode == AppViewMode.VFX) nav.back(visitId) },
+                                            onSendToChat = { text ->
+                                                ai.antigem.data.run.RunPanel.chatHandoff.value = text
+                                                nav.open(AppViewMode.CHAT)
+                                            }
+                                        )
+                                    }
+                                }
+
                                 WindowSettingsLayer(chatViewModel, covered = showPageOverview)
 
                                 // Floating App Switcher Across Whole App (always on; renders on top of Chat, IDE, Terminal, Browser)
@@ -890,6 +929,7 @@ class MainActivity : ComponentActivity() {
                                         "private" -> AppViewMode.PRIVATE_SPACE
                                         "network" -> AppViewMode.NETWORK
                                         "teams" -> AppViewMode.TEAMS
+                                        "vfx" -> AppViewMode.VFX
                                         else -> null
                                     }
                                     when {
@@ -967,6 +1007,9 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onNavigateToTeams = {
                                         nav.open(AppViewMode.TEAMS)
+                                    },
+                                    onNavigateToVfx = {
+                                        nav.open(AppViewMode.VFX)
                                     },
                                     onNavigateBack = switcherNavigateBack,
                                     onPositionSaved = { x, y ->
@@ -1242,6 +1285,10 @@ class MainActivity : ComponentActivity() {
                     }
                     }
                     ai.antigem.ui.vscreen.VScreenOverlay()
+                    // the animated VFX AI opening splash, over everything, until it fades away
+                    if (showVfxSplash) {
+                        ai.antigem.ui.vfx.VfxSplashScreen(Modifier.fillMaxSize()) { showVfxSplash = false }
+                    }
                 }
             }
             }
@@ -1289,6 +1336,7 @@ class MainActivity : ComponentActivity() {
             if (intent.action != Intent.ACTION_MAIN) setIntent(intent)
             return
         }
+        if (intent.getBooleanExtra(ai.antigem.data.updater.EXTRA_OPEN_UPDATE, false)) openUpdateRequest.value = true
         handleIncomingFileIntent(intent)
         handleJarvisIntent(intent)
         handleVoiceCallIntent(intent)

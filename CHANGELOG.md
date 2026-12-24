@@ -7,6 +7,14 @@ edit it by hand.
 For what the app can do today, see the [README](README.md) and the [docs](https://antigem.github.io/docs/). The whole
 documentation as one text file, for AI tools: [llms-full.txt](https://antigem.github.io/llms-full.txt).
 
+## 2.1.1 · 2026-12-24
+
+1. NEW Code/App mode in VFX AI Studio: one prompt becomes complete runnable Python, Node.js or HTML code (calculator, games, todo, servers, web pages and more) saved with a README and openable in the IDE — the built-in offline generator needs no key and has no usage limit
+2. Termux Live deploy: HTML and Node-server results get a one-tap live server with auto-generated links that keep working with mobile data off (same Wi-Fi/hotspot), plus a Termux deploy kit with start/stop scripts and wake-lock
+3. Public live domain, always on: a free auto-domain supervisor (Cloudflare, localhost.run, serveo) with automatic restart keeps your HTML reachable from the internet whenever data is on — or start local + public together with PUBLIC=1
+4. More glass themes: five one-tap glass presets (Crystal Clear, Light Frost, Classic Frost, Deep Frost, Ultra Frost) in Settings → Appearance → Glass & motion, with the blur range extended up to 220%
+5. New accent colors Indigo, Lime and Amber for Monet themes, plus the usual polish and fixes
+
 ## 2.1.0 · 2026-12-24
 
 1. NEW VFX AI Studio (floating switcher ka sparkle icon): one prompt creates VFX videos, full songs with lyrics and music, playable games, images, animations and production scripts — the built-in engines need no API key

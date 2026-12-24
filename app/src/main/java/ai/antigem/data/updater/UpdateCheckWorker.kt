@@ -20,6 +20,10 @@ import java.util.concurrent.TimeUnit
 import ai.antigem.i18n.L
 
 private const val WORK_NAME = "app_update_check"
+
+/** Intent extra (on MainActivity) asking the app to re-check and show its update dialog at once. */
+const val EXTRA_OPEN_UPDATE = "ai.antigem.OPEN_APP_UPDATE"
+
 private const val CHANNEL_ID = "app_updates"
 private const val NOTIFICATION_ID = 7301
 private const val PREFS = "app_update_prefs"
@@ -90,25 +94,41 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
         if (!manager.areNotificationsEnabled()) return false
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(CHANNEL_ID, "App Updates", NotificationManager.IMPORTANCE_DEFAULT).apply {
+            val channel = NotificationChannel(CHANNEL_ID, "App Updates", NotificationManager.IMPORTANCE_HIGH).apply {
                 description = L.updater.updateCheckWorker.notifiesWhenANewAntigemVersion
             }
             context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
         }
 
-        // Link-only update notice: tapping it opens the published release APK URL directly.
-        val linkIntent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(info.downloadUrl)).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // Tapping the notice opens the app, which re-checks and shows its own update dialog
+        // (with the changelog + in-app download). The Download action goes straight to the APK.
+        val openAppIntent = Intent().apply {
+            setClassName(context.packageName, "ai.antigem.MainActivity")
+            putExtra(EXTRA_OPEN_UPDATE, true)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         }
         val pendingIntent = PendingIntent.getActivity(
-            context, 0, linkIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            context, 0, openAppIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val downloadIntent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(info.downloadUrl)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val downloadPendingIntent = PendingIntent.getActivity(
+            context, 1, downloadIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val largeIcon = runCatching {
+            android.graphics.BitmapFactory.decodeResource(context.resources, R.drawable.vfx_ai_logo)
+        }.getOrNull()
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notif_antigem)
+            .apply { if (largeIcon != null) setLargeIcon(largeIcon) }
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentTitle(L.updater.updateCheckWorker.updateAvailableVVersionname(info.versionName))
-            .setContentText(info.changelog.firstOrNull() ?: L.updater.updateCheckWorker.tapToUpdateAntigem)
+            .setContentText(L.vfx.updater.tapToOpenUpdate)
             .setStyle(NotificationCompat.BigTextStyle().bigText(info.changelog.joinToString("\n") { "• $it" }))
+            .addAction(R.drawable.ic_notif_antigem, L.vfx.updater.download, downloadPendingIntent)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .build()

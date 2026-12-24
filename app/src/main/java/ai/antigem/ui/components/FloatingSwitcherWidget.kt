@@ -154,6 +154,7 @@ fun FloatingSwitcherWidget(
     onNavigateToPrivateSpace: () -> Unit = {},
     onNavigateToNetwork: () -> Unit = {},
     onNavigateToTeams: () -> Unit = {},
+    onNavigateToVfx: () -> Unit = {},
     onNavigateBack: () -> Unit = {},
     onPositionSaved: (Float, Float) -> Unit,
     onOrientationChange: (String) -> Unit = {},
@@ -232,6 +233,7 @@ fun FloatingSwitcherWidget(
             "private" -> onNavigateToPrivateSpace()
             "network" -> onNavigateToNetwork()
             "teams" -> onNavigateToTeams()
+            "vfx" -> onNavigateToVfx()
         }
     }
     // The gesture handler lives in a long-running pointerInput(Unit); always call the latest callback.
@@ -466,6 +468,7 @@ fun FloatingSwitcherWidget(
                     "private" -> currentViewMode == AppViewMode.PRIVATE_SPACE
                     "network" -> currentViewMode == AppViewMode.NETWORK
                     "teams" -> currentViewMode == AppViewMode.TEAMS
+                    "vfx" -> currentViewMode == AppViewMode.VFX
                     else -> false
                 }
                 val iconVector: ImageVector = when (id) {
@@ -479,6 +482,7 @@ fun FloatingSwitcherWidget(
                     "private" -> Icons.Outlined.Shield
                     "network" -> Icons.Outlined.SwapVert
                     "teams" -> Icons.Outlined.Groups
+                    "vfx" -> Icons.Outlined.AutoAwesome
                     else -> Icons.Outlined.ChatBubbleOutline
                 }
                 val contentDesc = when (id) {
@@ -492,6 +496,7 @@ fun FloatingSwitcherWidget(
                     "private" -> L.privateSpace.title
                     "network" -> L.netcap.ui.title
                     "teams" -> L.common.teams
+                    "vfx" -> L.vfx.studio.title
                     else -> itemId
                 }
                 FloatingSwitcherItemButton(

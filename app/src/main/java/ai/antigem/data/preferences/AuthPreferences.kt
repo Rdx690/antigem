@@ -1435,14 +1435,17 @@ class AuthPreferences(private val context: Context) {
         val withNotes = if ("notes" in items || syncPrefs.getBoolean("floating_switcher_items_has_notes", false)) items else items + "notes"
         val withFiles = if ("files" in withNotes || syncPrefs.getBoolean("floating_switcher_items_has_files", false)) withNotes else withNotes + "files"
         val withPrivate = if ("private" in withFiles || syncPrefs.getBoolean("floating_switcher_items_has_private", false)) withFiles else withFiles + "private"
-        return if ("teams" in withPrivate || syncPrefs.getBoolean("floating_switcher_items_has_teams", false)) withPrivate else withPrivate + "teams"
+        val withTeams = if ("teams" in withPrivate || syncPrefs.getBoolean("floating_switcher_items_has_teams", false)) withPrivate else withPrivate + "teams"
+        // VFX AI Studio joins with the release that brought it (until the user customizes the list)
+        return if ("vfx" in withTeams || syncPrefs.getBoolean("floating_switcher_items_has_vfx", false)) withTeams else withTeams + "vfx"
     }
 
     suspend fun saveFloatingSwitcherItems(items: List<String>) {
         val raw = items.joinToString(",")
         syncPrefs.edit().putString("floating_switcher_items", raw)
             .putBoolean("floating_switcher_items_has_notes", true).putBoolean("floating_switcher_items_has_files", true)
-            .putBoolean("floating_switcher_items_has_private", true).putBoolean("floating_switcher_items_has_teams", true).apply()
+            .putBoolean("floating_switcher_items_has_private", true).putBoolean("floating_switcher_items_has_teams", true)
+            .putBoolean("floating_switcher_items_has_vfx", true).apply()
         context.dataStore.edit { it[FLOATING_SWITCHER_ITEMS] = raw }
     }
 

@@ -89,15 +89,26 @@ jobs:
           NETCAP_REPO: ${{ github.repository }}
         run: bash scripts/netcap_release/netcap_release.sh ci
 
-      - name: Restore Keystore from Secret
+      # Signing key, in order: the RELEASE_KEYSTORE_BASE64 secret (best); else the keystore kept in the
+      # private draft release "signing-key"; else a fresh keystore is generated once and kept there, so
+      # every release of this repo is signed with the same key and users can update in place forever.
+      # (The draft release is visible only to people with write access — never publish it.)
+      - name: Restore or generate signing keystore
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -z "$RELEASE_KEYSTORE_BASE64" ]; then
-            echo "Error: RELEASE_KEYSTORE_BASE64 secret is missing in GitHub repository settings."
-            exit 1
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > app/release.jks
+            echo "Using the RELEASE_KEYSTORE_BASE64 secret."
+          elif gh release download signing-key --repo "$GITHUB_REPOSITORY" --pattern release.jks --dir app; then
+            echo "Reusing the signing keystore from the draft 'signing-key' release."
+          else
+            echo "No signing keystore yet - generating one and keeping it in a draft release."
+            keytool -genkeypair -keystore app/release.jks -alias antigem -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=VFX AI, O=AntiGem, C=IN"
+            gh release create signing-key app/release.jks --repo "$GITHUB_REPOSITORY" --draft --title "App signing key (private)" --notes "Auto-generated release signing keystore for this repository. Every release is signed with this key. Do not delete this draft release and never publish it: losing the key means users cannot update in place anymore. When the RELEASE_KEYSTORE_BASE64 secret is set, it takes over from this file."
           fi
-          echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > app/release.jks
+          test -s app/release.jks
 
       - name: Build release APKs and save their R8 mappings
         env:

@@ -91,8 +91,27 @@ internal fun GlassMotionPage() {
         if (enabled) part("adjustments", "sliders", "settings.alpha.strength", "settings.glass.saturation",
             "settings.glass.refraction", "settings.glass.tint", "settings.glass.reset") {
             SettingsCardRow {
+                SearchableSetting(SettingsSection.GLASS_MOTION, L.settings.glass.theme, keywords = "glass theme crystal clear light frost classic deep ultra presets") {
+                    SettingsChoice(L.settings.glass.theme,
+                        GlassStrength.entries.firstOrNull { it.percent == blurPercent }?.name ?: "CUSTOM",
+                        listOf(
+                            GlassStrength.CLEAR.name to L.settings.glass.themeClear,
+                            GlassStrength.LIGHT.name to L.settings.glass.themeLight,
+                            GlassStrength.STANDARD.name to L.settings.glass.themeClassic,
+                            GlassStrength.STRONG.name to L.settings.glass.themeDeep,
+                            GlassStrength.ULTRA.name to L.settings.glass.themeUltra,
+                            "CUSTOM" to L.settings.glass.themeCustom
+                        ), L.settings.glass.themeCustom) { picked ->
+                        GlassStrength.entries.firstOrNull { it.name == picked }?.let { preset ->
+                            detail = GlassDetail.BLUR
+                            blurPercent = preset.percent
+                            ModernUi.useBlurPercent(preset.percent)
+                        }
+                    }
+                }
+                SettingsRule()
                 SearchableSetting(SettingsSection.GLASS_MOTION, L.settings.alpha.strength, keywords = "glass blur radius percent") {
-                    GlassSlider(L.settings.alpha.strength, blurPercent, GlassStrength.STRONG.percent,
+                    GlassSlider(L.settings.alpha.strength, blurPercent, GlassStrength.ULTRA.percent,
                         { L.settings.shell.percent(it) }, {
                             detail = GlassDetail.BLUR
                             blurPercent = it

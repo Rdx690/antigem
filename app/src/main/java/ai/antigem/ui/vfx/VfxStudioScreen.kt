@@ -38,6 +38,7 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.RocketLaunch
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material.icons.outlined.Share
@@ -78,6 +79,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import ai.antigem.R
 import ai.antigem.data.vfx.VfxAiClient
+import ai.antigem.data.vfx.VfxCodeEngine
+import ai.antigem.data.vfx.VfxLiveDeploy
 import ai.antigem.data.vfx.VfxAnimationEngine
 import ai.antigem.data.vfx.VfxCatalog
 import ai.antigem.data.vfx.VfxFiles
@@ -104,11 +107,13 @@ private data class UiResult(
     val title: String,
     val body: String = "",
     val html: String = "",
-    val file: File? = null
+    val file: File? = null,
+    val openFile: File? = null
 )
 
 private fun modeLabel(mode: VfxMode): String = when (mode) {
     VfxMode.CHAT -> L.vfx.studio.chat
+    VfxMode.CODE -> L.vfx.studio.code
     VfxMode.VIDEO -> L.vfx.studio.video
     VfxMode.MUSIC -> L.vfx.studio.music
     VfxMode.GAME -> L.vfx.studio.game
@@ -119,6 +124,7 @@ private fun modeLabel(mode: VfxMode): String = when (mode) {
 
 private fun modeIcon(mode: VfxMode): ImageVector = when (mode) {
     VfxMode.CHAT -> Icons.Outlined.ChatBubbleOutline
+    VfxMode.CODE -> Icons.Outlined.Code
     VfxMode.VIDEO -> Icons.Outlined.Movie
     VfxMode.MUSIC -> Icons.Outlined.MusicNote
     VfxMode.GAME -> Icons.Outlined.PlayCircle
@@ -132,6 +138,11 @@ private fun examplesFor(mode: VfxMode): List<String> = when (mode) {
         "Ek budget tracker app banao jo mere kharche track kare",
         "Mujhe Kotlin seekhna hai — zero se roadmap do",
         "Meri dukaan ke liye ek poster ka text likho"
+    )
+    VfxMode.CODE -> listOf(
+        "Python me number guess game banao",
+        "Node.js me chhota web server banao",
+        "HTML me calculator page banao"
     )
     VfxMode.VIDEO -> listOf(
         "Baarish wali raat, neon street, cinematic slow motion",
@@ -176,7 +187,8 @@ private fun listCoreExamples(): List<String> = listOf(
 fun VfxStudioScreen(
     isVisible: Boolean,
     onClose: () -> Unit,
-    onSendToChat: (String) -> Unit
+    onSendToChat: (String) -> Unit,
+    onOpenInIde: (File) -> Unit = {}
 ) {
     val context = LocalContext.current
     val appContext = context.applicationContext
@@ -187,6 +199,7 @@ fun VfxStudioScreen(
     var prompt by remember { mutableStateOf("") }
     var useOnline by remember { mutableStateOf(true) }
     var videoSeconds by remember { mutableIntStateOf(5) }
+    var codeLang by remember { mutableStateOf("AUTO") }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<UiResult?>(null) }
@@ -345,6 +358,43 @@ fun VfxStudioScreen(
                             VfxImageEngine.generate(imagePrompt, f) { msg -> setStatus(msg) }
                         }
                         UiResult("image", VfxPrompt.title(idea), body = imagePrompt, file = f)
+                    }
+                    VfxMode.CODE -> {
+                        setStatus("Code likh raha hoon…")
+                        val lang = VfxCodeEngine.detectLanguage(idea, codeLang)
+                        var aiText: String? = null
+                        if (useOnline) {
+                            runCatching {
+                                withContext(Dispatchers.IO) {
+                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.CODE), idea + "\n\nLanguage: " + VfxCodeEngine.languageLabel(lang) + ".", maxTokens = 2200)
+                                }
+                            }.onSuccess { aiText = cleanCodeText(it) }
+                        }
+                        val cleaned = aiText?.takeIf { it.isNotBlank() }
+                        if (cleaned != null) {
+                            val ext = when (lang) {
+                                "python" -> "py"; "node" -> "js"; "html" -> "html"; "bash" -> "sh"; "java" -> "java"; "kotlin" -> "kt"; else -> "txt"
+                            }
+                            val folder = File(VfxFiles.dir(appContext, "code"), VfxFiles.slug(idea)).apply { mkdirs() }
+                            val mainFile = File(folder, "main." + ext)
+                            withContext(Dispatchers.IO) { mainFile.writeText(cleaned) }
+                            UiResult("code", VfxPrompt.title(idea) + " — " + VfxCodeEngine.languageLabel(lang), body = cleaned, file = mainFile, openFile = mainFile)
+                        } else {
+                            val project = VfxCodeEngine.generate(idea, codeLang)
+                            val folder = File(VfxFiles.dir(appContext, "code"), VfxFiles.slug(idea)).apply { mkdirs() }
+                            var firstFile: File? = null
+                            val bundle = project.bundleText()
+                            val bundleFile = File(folder, "ALL_CODE.txt")
+                            withContext(Dispatchers.IO) {
+                                for (f in project.files) {
+                                    val out = File(folder, f.name)
+                                    out.writeText(f.content)
+                                    if (firstFile == null) firstFile = out
+                                }
+                                bundleFile.writeText(bundle)
+                            }
+                            UiResult("code", project.title + " — " + project.languageLabel, body = bundle, file = bundleFile, openFile = firstFile)
+                        }
                     }
                     VfxMode.SCRIPT -> {
                         setStatus("Script likh raha hoon…")
@@ -551,6 +601,22 @@ fun VfxStudioScreen(
             }
         }
 
+        if (mode == VfxMode.CODE) {
+            Spacer(Modifier.height(10.dp))
+            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for ((id, label) in VfxCodeEngine.languages) {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (codeLang == id) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                        onClick = { codeLang = id }
+                    ) {
+                        Text(label, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge,
+                            color = if (codeLang == id) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+
         if (mode == VfxMode.VIDEO) {
             Spacer(Modifier.height(10.dp))
             Text(L.vfx.studio.videoSeconds, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -713,6 +779,46 @@ fun VfxStudioScreen(
                                 Text(L.vfx.studio.sendToChat, style = MaterialTheme.typography.labelLarge)
                             }
                         }
+                        val openTarget = current.openFile
+                        if (openTarget != null) {
+                            Surface(shape = RoundedCornerShape(999.dp), color = MaterialTheme.colorScheme.surface, onClick = {
+                                onOpenInIde(openTarget)
+                            }) {
+                                Row(modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Outlined.Code, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(L.vfx.studio.openIde, style = MaterialTheme.typography.labelLarge)
+                                }
+                            }
+                        }
+                        val liveTarget = openTarget?.takeIf { VfxLiveDeploy.isLiveServable(it) }
+                        if (liveTarget != null) {
+                            Surface(shape = RoundedCornerShape(999.dp), color = MaterialTheme.colorScheme.surface, onClick = {
+                                scope.launch {
+                                    val plan = runCatching {
+                                        withContext(Dispatchers.IO) { VfxLiveDeploy.prepare(liveTarget, current.title) }
+                                    }.getOrElse {
+                                        Toast.makeText(context, it.message ?: "Live kit nahi bana", Toast.LENGTH_LONG).show()
+                                        null
+                                    }
+                                    if (plan != null) {
+                                        if (ai.antigem.data.preferences.AuthPreferences.remoteShell) {
+                                            Toast.makeText(context, L.vfx.studio.liveKitReady, Toast.LENGTH_LONG).show()
+                                        } else {
+                                            val run = ai.antigem.data.run.RunManager.start(appContext, "Live — " + plan.slug, plan.command, plan.folder.absolutePath)
+                                            ai.antigem.data.run.RunPanel.show(run.id, plan.folder.absolutePath)
+                                            Toast.makeText(context, L.vfx.studio.liveStarted, Toast.LENGTH_LONG).show()
+                                        }
+                                    }
+                                }
+                            }) {
+                                Row(modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Outlined.RocketLaunch, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(L.vfx.studio.liveTermux, style = MaterialTheme.typography.labelLarge)
+                                }
+                            }
+                        }
                         val file = current.file
                         if (file != null) {
                             Surface(shape = RoundedCornerShape(999.dp), color = MaterialTheme.colorScheme.surface, onClick = {
@@ -760,6 +866,7 @@ fun VfxStudioScreen(
                                 "music" -> Icons.Outlined.MusicNote
                                 "image" -> Icons.Outlined.Star
                                 "html" -> Icons.Outlined.Code
+                                "code" -> Icons.Outlined.Code
                                 else -> Icons.Outlined.Description
                             },
                             contentDescription = null
@@ -789,6 +896,17 @@ fun VfxStudioScreen(
         }
         Spacer(Modifier.height(24.dp))
     }
+}
+
+private fun cleanCodeText(text: String): String {
+    var t = text.trim()
+    if (t.startsWith("```")) {
+        val nl = t.indexOf('\n')
+        if (nl >= 0) t = t.substring(nl + 1)
+        val trimmed = t.trimEnd()
+        if (trimmed.endsWith("```")) t = trimmed.removeSuffix("```")
+    }
+    return t.trim()
 }
 
 private fun formatSize(bytes: Long): String = when {

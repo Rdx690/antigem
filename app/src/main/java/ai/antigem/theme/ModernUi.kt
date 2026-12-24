@@ -42,7 +42,7 @@ internal object ModernUi {
     val motionSupported get() = shadersAvailable()
 
     fun useBlurPercent(percent: Int) {
-        blurPercent = percent.coerceIn(0, GlassStrength.STRONG.percent)
+        blurPercent = percent.coerceIn(0, GlassStrength.ULTRA.percent)
         prefs.edit().putString("glass_strength", blurPercent.toString()).apply()
     }
 

@@ -31,7 +31,8 @@ internal enum class Palette(val style: ThemePaletteStyle) {
 internal enum class Accent(val seed: Color?) {
     SYSTEM(null), BLUE(Color(0xFF4285F4)), PURPLE(Color(0xFF7C4DFF)), PINK(Color(0xFFE91E63)),
     RED(Color(0xFFEA4335)), ORANGE(Color(0xFFFF5722)), YELLOW(Color(0xFFFBBC04)),
-    GREEN(Color(0xFF34A853)), TEAL(Color(0xFF00BCD4))
+    GREEN(Color(0xFF34A853)), TEAL(Color(0xFF00BCD4)), INDIGO(Color(0xFF3F51B5)),
+    LIME(Color(0xFF8BC34A)), AMBER(Color(0xFFFFC107))
 }
 
 // Mode remains in AuthPreferences so a restored DataStore and all existing windows share one writer.
@@ -207,6 +208,9 @@ internal val Accent.label: String
         Accent.YELLOW -> L.settings.eta.yellow
         Accent.GREEN -> L.settings.eta.green
         Accent.TEAL -> L.settings.eta.teal
+        Accent.INDIGO -> L.settings.eta.indigo
+        Accent.LIME -> L.settings.eta.lime
+        Accent.AMBER -> L.settings.eta.amber
     }
 
 internal fun EtaAppearance.summary(dark: Boolean): String {

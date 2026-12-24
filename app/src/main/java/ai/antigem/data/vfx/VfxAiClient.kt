@@ -102,6 +102,7 @@ object VfxAiClient {
         VfxMode.MUSIC -> "You are a Bollywood-plus-pop songwriter. Write full original song lyrics: Intro, Verse 1, Pre-Chorus, Chorus, Verse 2, Bridge, Outro — singable lines, a memorable hook using the title, plus genre, tempo (BPM) and chord progression at the top. Hinglish is welcome when the prompt uses it."
         VfxMode.GAME -> "You are a game designer. Design a complete, playable mini-game: title, genre, core loop, exact controls, levels/waves, scoring, win/lose. Then give the design as a clear spec a coder can build in one HTML file."
         VfxMode.ANIMATION -> "You are an animation director. Write a frame-by-frame animation script: timeline with timestamps, layers back-to-front, easing, colours, loop point — a spec a coder can turn into a canvas animation."
+        VfxMode.CODE -> "You are an expert programmer. Write ONE complete, runnable program for the asked language that the user can save as a single file and run as-is (no placeholders, no TODOs, no missing imports). Reply with ONLY the code (no explanation, no markdown fences) so it can be saved directly as a file."
         VfxMode.IMAGE -> "You expand prompts into rich image-generation prompts: subject, style, lighting, composition, colours, mood. Reply with ONE enhanced prompt only."
     }
 }

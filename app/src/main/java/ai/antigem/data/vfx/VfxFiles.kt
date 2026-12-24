@@ -39,6 +39,7 @@ object VfxFiles {
         "wav", "mp3", "ogg", "m4a" -> "music"
         "png", "jpg", "jpeg", "webp" -> "image"
         "html", "htm" -> "html"
+        "py", "js", "java", "kt", "kts", "sh", "md", "txt" -> "code"
         else -> "text"
     }
 
@@ -47,17 +48,25 @@ object VfxFiles {
         "music" -> "Music / Song"
         "image" -> "Image"
         "html" -> "Game / Animation"
+        "code" -> "Code / App"
         else -> "Script / Text"
     }
 
     /** Latest creations first, across every kind. */
     fun list(context: Context): List<Creation> {
         val all = mutableListOf<Creation>()
-        for (kind in listOf("video", "music", "image", "games", "animations", "scripts")) {
+        for (kind in listOf("video", "music", "image", "games", "animations", "scripts", "code")) {
             val d = File(root(context), kind)
             val files = d.listFiles() ?: continue
             for (f in files) {
-                if (f.isFile) all += Creation(f, kindOf(f), kindLabel(kindOf(f)))
+                if (f.isFile) {
+                    all += Creation(f, kindOf(f), kindLabel(kindOf(f)))
+                } else if (f.isDirectory) {
+                    // code projects live in slug subfolders: main.py + README.md inside
+                    f.listFiles()?.forEach { inner ->
+                        if (inner.isFile) all += Creation(inner, kindOf(inner), kindLabel(kindOf(inner)))
+                    }
+                }
             }
         }
         return all.sortedByDescending { it.file.lastModified() }.take(60)

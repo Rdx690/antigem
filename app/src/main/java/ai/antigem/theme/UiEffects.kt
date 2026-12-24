@@ -8,10 +8,10 @@ import top.yukonga.miuix.kmp.material.GlassMaterial
 import top.yukonga.miuix.kmp.material.GlassStyle
 
 // Desktop still offers these presets. Android also reads their names from older installs.
-internal enum class GlassStrength(val percent: Int) { LIGHT(45), STANDARD(100), STRONG(160) }
+internal enum class GlassStrength(val percent: Int) { CLEAR(15), LIGHT(45), STANDARD(100), STRONG(160), ULTRA(220) }
 
 internal fun readBlurPercent(saved: String?): Int =
-    saved?.toIntOrNull()?.coerceIn(0, GlassStrength.STRONG.percent)
+    saved?.toIntOrNull()?.coerceIn(0, GlassStrength.ULTRA.percent)
         ?: GlassStrength.entries.firstOrNull { it.name == saved }?.percent
         ?: GlassStrength.STANDARD.percent
 

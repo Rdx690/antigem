@@ -3,7 +3,7 @@ package ai.antigem.data.vfx
 import android.content.Context
 
 /** The seven things the VFX AI Studio can create. */
-enum class VfxMode { CHAT, VIDEO, MUSIC, GAME, IMAGE, ANIMATION, SCRIPT }
+enum class VfxMode { CHAT, CODE, VIDEO, MUSIC, GAME, IMAGE, ANIMATION, SCRIPT }
 
 /**
  * One AI brain the studio can use. The built-in engines (music synth, on-device video renderer,

@@ -13530,7 +13530,10 @@
     "vfx.updater.tapToOpenUpdate": "Tap to open the update inside the app",
     "vfx.studio.preview": "Preview",
     "vfx.studio.code": "Code / App",
-    "vfx.studio.openIde": "Open in IDE"
+    "vfx.studio.openIde": "Open in IDE",
+    "vfx.studio.liveTermux": "Termux Live",
+    "vfx.studio.liveStarted": "Live server shuru — links Run panel me dikhenge",
+    "vfx.studio.liveKitReady": "Deploy kit taiyar hai — Termux me bash start-live.sh chalao (server mode ON hai isliye app me run nahi kiya)"
   },
   "notes": {
     "settings.language.aiOff": "Segmented button: the agent picks its reply language",

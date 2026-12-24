@@ -130,7 +130,7 @@ object VfxCodeEngine {
             else -> Triple("toolkit.js", NODE_TOOLKIT, listOf("Ek file, 4 commands: calc, guess, time, password", "Help dekhne ke liye bina argument chalao", "Naya command jodna 2 minute ka kaam"))
         }
         return VfxCodeProject(title, "node", "Node.js", listOf(VfxCodeFile(file, fill(body, title))), features,
-            "App ke terminal me chalao:  node " + file)
+            "App ke terminal me chalao:  node " + file + "  |  server.js hai to result pe 'Termux Live' dabao — background me chalega, auto link milega")
     }
 
     // ------------------------------------------------------------------ HTML
@@ -147,7 +147,7 @@ object VfxCodeEngine {
             else -> Triple("index.html", HTML_APP, listOf("Naam likho toh greeting, counter, theme toggle", "Ek chhota interactive app page", "Apne idea se sections badhao"))
         }
         return VfxCodeProject(title, "html", "HTML", listOf(VfxCodeFile(file, fill(body, title))), features,
-            "File ko studio ke preview me kholo, ya browser me open karo — file ek hi hai, kuch install nahi hota")
+            "File ko studio ke preview me kholo, ya browser me open karo — file ek hi hai, kuch install nahi hota. Termux Live: result pe 'Termux Live' button dabao — server background me chalega aur auto link milega (mobile data OFF pe bhi hotspot/WiFi se khulega)")
     }
 
     // ------------------------------------------------------------------ Bash / Java / Kotlin

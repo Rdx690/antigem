@@ -38,6 +38,7 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.RocketLaunch
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material.icons.outlined.Share
@@ -79,6 +80,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import ai.antigem.R
 import ai.antigem.data.vfx.VfxAiClient
 import ai.antigem.data.vfx.VfxCodeEngine
+import ai.antigem.data.vfx.VfxLiveDeploy
 import ai.antigem.data.vfx.VfxAnimationEngine
 import ai.antigem.data.vfx.VfxCatalog
 import ai.antigem.data.vfx.VfxFiles
@@ -786,6 +788,34 @@ fun VfxStudioScreen(
                                     Icon(Icons.Outlined.Code, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
                                     Text(L.vfx.studio.openIde, style = MaterialTheme.typography.labelLarge)
+                                }
+                            }
+                        }
+                        val liveTarget = openTarget?.takeIf { VfxLiveDeploy.isLiveServable(it) }
+                        if (liveTarget != null) {
+                            Surface(shape = RoundedCornerShape(999.dp), color = MaterialTheme.colorScheme.surface, onClick = {
+                                scope.launch {
+                                    val plan = runCatching {
+                                        withContext(Dispatchers.IO) { VfxLiveDeploy.prepare(liveTarget, current.title) }
+                                    }.getOrElse {
+                                        Toast.makeText(context, it.message ?: "Live kit nahi bana", Toast.LENGTH_LONG).show()
+                                        null
+                                    }
+                                    if (plan != null) {
+                                        if (ai.antigem.data.preferences.AuthPreferences.remoteShell) {
+                                            Toast.makeText(context, L.vfx.studio.liveKitReady, Toast.LENGTH_LONG).show()
+                                        } else {
+                                            val run = ai.antigem.data.run.RunManager.start(appContext, "Live — " + plan.slug, plan.command, plan.folder.absolutePath)
+                                            ai.antigem.data.run.RunPanel.show(run.id, plan.folder.absolutePath)
+                                            Toast.makeText(context, L.vfx.studio.liveStarted, Toast.LENGTH_LONG).show()
+                                        }
+                                    }
+                                }
+                            }) {
+                                Row(modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Outlined.RocketLaunch, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(L.vfx.studio.liveTermux, style = MaterialTheme.typography.labelLarge)
                                 }
                             }
                         }

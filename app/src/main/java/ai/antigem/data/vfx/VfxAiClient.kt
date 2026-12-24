@@ -28,7 +28,8 @@ object VfxAiClient {
 
     class NoBrain(message: String) : Exception(message)
 
-    suspend fun ask(context: Context, system: String, user: String, maxTokens: Int = 900): String {
+    suspend fun ask(context: Context, system: String, user: String, maxTokens: Int = 900, mode: VfxMode? = null): String {
+        val model = VfxPrefs.modelForMode(context, mode) ?: VfxPrefs.modelId(context)
         val provider = VfxPrefs.provider(context)
         if (provider.id == VfxCatalog.AGENTS) {
             throw NoBrain("Coding-agent brain: use Send to AI chat — the agent builds it as a real project.")
@@ -37,11 +38,11 @@ object VfxAiClient {
         val apiKey = VfxPrefs.apiKey(context)
         val endpoint = VfxPrefs.effectiveEndpoint(context)
         return if (freeRoute && apiKey.isBlank()) {
-            askPollinationsFree(system, user, VfxPrefs.modelId(context).ifBlank { "openai-fast" })
+            askPollinationsFree(system, user, model.ifBlank { "openai-fast" })
         } else {
             if (apiKey.isBlank()) throw NoBrain("No API key saved for " + provider.name + ". Paste your key in the AI brain card, or pick Auto (free, no key).")
             if (endpoint.isBlank()) throw NoBrain("No endpoint for " + provider.name + ".")
-            askOpenAiCompatible(endpoint, apiKey, VfxPrefs.modelId(context).ifBlank { provider.defaultModel }, system, user, maxTokens)
+            askOpenAiCompatible(endpoint, apiKey, model.ifBlank { provider.defaultModel }, system, user, maxTokens)
         }
     }
 

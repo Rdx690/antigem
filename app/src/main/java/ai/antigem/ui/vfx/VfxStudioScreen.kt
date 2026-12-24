@@ -210,6 +210,8 @@ fun VfxStudioScreen(
     var modelText by remember { mutableStateOf(VfxPrefs.modelId(appContext)) }
     var keyText by remember { mutableStateOf(VfxPrefs.apiKey(appContext)) }
     var endpointText by remember { mutableStateOf(VfxPrefs.customEndpoint(appContext)) }
+    var mediaModelText by remember { mutableStateOf(VfxPrefs.mediaModelId(appContext)) }
+    var codeModelText by remember { mutableStateOf(VfxPrefs.codeModelId(appContext)) }
     var brainExpanded by remember { mutableStateOf(false) }
     val provider = VfxCatalog.byId(providerId)
 
@@ -246,7 +248,7 @@ fun VfxStudioScreen(
                         if (useOnline) {
                             runCatching {
                                 withContext(Dispatchers.IO) {
-                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.CHAT), idea)
+                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.CHAT), idea, mode = VfxMode.CHAT)
                                 }
                             }.onSuccess { answer = it }
                         }
@@ -261,7 +263,7 @@ fun VfxStudioScreen(
                         if (useOnline) {
                             runCatching {
                                 withContext(Dispatchers.IO) {
-                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.VIDEO), idea)
+                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.VIDEO), idea, mode = VfxMode.VIDEO)
                                 }
                             }.onSuccess { scriptText = it }
                         }
@@ -289,7 +291,7 @@ fun VfxStudioScreen(
                         if (useOnline) {
                             runCatching {
                                 withContext(Dispatchers.IO) {
-                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.MUSIC), idea)
+                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.MUSIC), idea, mode = VfxMode.MUSIC)
                                 }
                             }.onSuccess { aiLyrics = it }
                         }
@@ -309,7 +311,7 @@ fun VfxStudioScreen(
                         if (useOnline) {
                             runCatching {
                                 withContext(Dispatchers.IO) {
-                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.GAME), idea)
+                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.GAME), idea, mode = VfxMode.GAME)
                                 }
                             }.onSuccess { designText = it }
                         }
@@ -330,7 +332,7 @@ fun VfxStudioScreen(
                         if (useOnline) {
                             runCatching {
                                 withContext(Dispatchers.IO) {
-                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.ANIMATION), idea)
+                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.ANIMATION), idea, mode = VfxMode.ANIMATION)
                                 }
                             }.onSuccess { scriptText = it }
                         }
@@ -349,7 +351,7 @@ fun VfxStudioScreen(
                         val imagePrompt = if (useOnline) {
                             runCatching {
                                 withContext(Dispatchers.IO) {
-                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.IMAGE), idea, maxTokens = 200)
+                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.IMAGE), idea, maxTokens = 200, mode = VfxMode.IMAGE)
                                 }
                             }.getOrNull() ?: idea
                         } else idea
@@ -366,7 +368,7 @@ fun VfxStudioScreen(
                         if (useOnline) {
                             runCatching {
                                 withContext(Dispatchers.IO) {
-                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.CODE), idea + "\n\nLanguage: " + VfxCodeEngine.languageLabel(lang) + ".", maxTokens = 2200)
+                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.CODE), idea + "\n\nLanguage: " + VfxCodeEngine.languageLabel(lang) + ".", maxTokens = 2200, mode = VfxMode.CODE)
                                 }
                             }.onSuccess { aiText = cleanCodeText(it) }
                         }
@@ -402,7 +404,7 @@ fun VfxStudioScreen(
                         if (useOnline) {
                             runCatching {
                                 withContext(Dispatchers.IO) {
-                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.SCRIPT), idea)
+                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.SCRIPT), idea, mode = VfxMode.SCRIPT)
                                 }
                             }.onSuccess { text = it }
                         }
@@ -549,6 +551,18 @@ fun VfxStudioScreen(
                         label = { Text(L.vfx.studio.model) }, singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = mediaModelText, onValueChange = { mediaModelText = it },
+                        label = { Text(L.vfx.studio.mediaModel) }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = codeModelText, onValueChange = { codeModelText = it },
+                        label = { Text(L.vfx.studio.codeModel) }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     if (provider.models.isNotEmpty()) {
                         Spacer(Modifier.height(8.dp))
                         Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -571,6 +585,7 @@ fun VfxStudioScreen(
                     Spacer(Modifier.height(10.dp))
                     Button(onClick = {
                         VfxPrefs.save(appContext, providerId, modelText, keyText, endpointText)
+                        VfxPrefs.savePurposeModels(appContext, mediaModelText, codeModelText)
                         Toast.makeText(context, L.vfx.studio.brainSaved, Toast.LENGTH_SHORT).show()
                     }) { Text(L.vfx.studio.saveBrain) }
                 }

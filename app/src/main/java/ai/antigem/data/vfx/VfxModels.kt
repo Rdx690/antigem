@@ -100,6 +100,8 @@ object VfxPrefs {
     private const val KEY_MODEL = "model_id"
     private const val KEY_API_KEY = "api_key"
     private const val KEY_ENDPOINT = "endpoint"
+    private const val KEY_MEDIA_MODEL = "media_model_id"
+    private const val KEY_CODE_MODEL = "code_model_id"
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -130,6 +132,30 @@ object VfxPrefs {
             provider.id == VfxCatalog.AGENTS -> false
             else -> apiKey(context).isNotBlank() && effectiveEndpoint(context).isNotBlank()
         }
+    }
+
+    fun mediaModelId(context: Context): String = prefs(context).getString(KEY_MEDIA_MODEL, "") ?: ""
+
+    fun codeModelId(context: Context): String = prefs(context).getString(KEY_CODE_MODEL, "") ?: ""
+
+    /**
+     * Per-purpose NEW models on the same provider/key: video + image use the Media model,
+     * chat + coding use the Code model, everything else uses the main model. Blank = default.
+     */
+    fun modelForMode(context: Context, mode: VfxMode?): String? {
+        val saved = when (mode) {
+            VfxMode.VIDEO, VfxMode.IMAGE -> mediaModelId(context)
+            VfxMode.CODE, VfxMode.CHAT -> codeModelId(context)
+            else -> ""
+        }
+        return saved.trim().takeIf { it.isNotBlank() }
+    }
+
+    fun savePurposeModels(context: Context, mediaModel: String, codeModel: String) {
+        prefs(context).edit()
+            .putString(KEY_MEDIA_MODEL, mediaModel.trim())
+            .putString(KEY_CODE_MODEL, codeModel.trim())
+            .apply()
     }
 
     fun save(context: Context, providerId: String, model: String, apiKey: String, endpoint: String) {

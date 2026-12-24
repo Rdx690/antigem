@@ -13525,6 +13525,8 @@
     "vfx.studio.apiKey": "API key (saved only on this phone)",
     "vfx.studio.endpoint": "Endpoint URL",
     "vfx.studio.model": "Model name",
+    "vfx.studio.mediaModel": "Media model — video + image only (blank = default)",
+    "vfx.studio.codeModel": "Code model — coding + chat only (blank = default)",
     "vfx.studio.saveBrain": "Save AI brain",
     "vfx.studio.freeNoKey": "Free · no key needed",
     "vfx.studio.needsKey": "Bring your own key",

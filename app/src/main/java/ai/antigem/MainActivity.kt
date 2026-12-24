@@ -772,6 +772,16 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
                                 }
+                                val openStudioCodeInIde: (java.io.File) -> Unit = { file ->
+                                    networkScope.launch {
+                                        val textual = file.extension.lowercase() in setOf("py", "js", "html", "java", "kt", "kts", "sh", "txt", "md")
+                                        when (val r = ai.antigem.data.files.IdeFileLauncher.openLocal(file.absolutePath, file.name, file.length(), textual)) {
+                                            is ai.antigem.data.files.IdeFileLauncher.Outcome.Opened -> nav.open(AppViewMode.IDE)
+                                            is ai.antigem.data.files.IdeFileLauncher.Outcome.Failed -> showToast(r.message)
+                                            is ai.antigem.data.files.IdeFileLauncher.Outcome.NeedsConfirm -> showToast(ai.antigem.i18n.L.netcap.ui.notTextFile)
+                                        }
+                                    }
+                                }
                                 val askAiFromNetwork: (String) -> Unit = { text ->
                                     ai.antigem.data.run.RunPanel.chatHandoff.value = text
                                     nav.open(AppViewMode.CHAT)
@@ -869,6 +879,7 @@ class MainActivity : ComponentActivity() {
                                         ai.antigem.ui.vfx.VfxStudioScreen(
                                             isVisible = visibleMode == AppViewMode.VFX,
                                             onClose = { if (history.activeMode == AppViewMode.VFX) nav.back(visitId) },
+                                            onOpenInIde = openStudioCodeInIde,
                                             onSendToChat = { text ->
                                                 ai.antigem.data.run.RunPanel.chatHandoff.value = text
                                                 nav.open(AppViewMode.CHAT)

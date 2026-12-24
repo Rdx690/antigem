@@ -7,7 +7,18 @@ edit it by hand.
 For what the app can do today, see the [README](README.md) and the [docs](https://antigem.github.io/docs/). The whole
 documentation as one text file, for AI tools: [llms-full.txt](https://antigem.github.io/llms-full.txt).
 
-## 3.0.0-beta.3 (beta) · 2026-12-22
+## 2.1.0 · 2026-12-24
+
+1. NEW VFX AI Studio (floating switcher ka sparkle icon): one prompt creates VFX videos, full songs with lyrics and music, playable games, images, animations and production scripts — the built-in engines need no API key
+2. Animated VFX AI opening splash: sparkles, a shine sweep over the logo and the title coming alive, every time the app opens
+3. All-in-one AI brain picker: Auto, free Pollinations, or your own key for OpenRouter, Groq, Gemini, DeepSeek, Mistral, OpenAI or any OpenAI-compatible endpoint — and Claude Code, Codex, Antigravity, OpenCode and DeepSeek Harness stay one tap away in chat for real code and app projects
+4. Game maker: describe an idea and get a playable game file (runner, snake, shooter or memory) with touch and keyboard controls, ready to preview, save and share
+5. Music maker: a full song from one prompt — lyrics (verse, chorus, bridge), chords, tempo and a real audio track you can play and share
+6. Video/VFX maker renders a finished MP4 on the phone itself: rain, fire, galaxy, ocean, neon, aurora and more, with your title in the video
+7. Send any VFX script, song or game brief straight to your coding agent in chat and it builds the full project in the IDE
+8. Stronger update alerts: when a new version is released, a high-priority notification opens the in-app update dialog, and the app rechecks for updates the moment you tap it
+
+## 3.0.0-beta.3 (beta) · 2026-12-24
 
 1. Follow Teams members’ tool calls, thinking and elapsed time live. Group chats now show avatars and group messages by sender
 2. Expand a member’s sessions in the sidebar to browse them in read-only mode, or review the work behind a reply. Long histories now load in pages to reduce memory use
@@ -61,7 +72,7 @@ documentation as one text file, for AI tools: [llms-full.txt](https://antigem.gi
 22. Plugins now refresh MCP schemas automatically after updates and show clearer errors when missing approval cancels an install or update
 23. Fixed a UI focus crash when removing focused views in lists, fixed sidebar lag when opening Settings, and fixed floating text selection and navigation pill positioning in right-to-left (Arabic) layouts
 
-## 3.0.0-alpha.2 (alpha) · 2026-12-22
+## 3.0.0-alpha.2 (alpha) · 2026-12-24
 
 1. Added more options to Settings. The update is still in progress.
 

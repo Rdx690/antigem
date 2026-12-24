@@ -248,7 +248,7 @@ object VfxVideoEngine {
                         x += 10
                     }
                     path.lineTo(W.toFloat(), H.toFloat())
-                    path.closePath()
+                    path.close()
                     paint.color = withAlpha(when (layer) { 0 -> Color.rgb(45, 212, 191); 1 -> Color.rgb(34, 160, 190); else -> Color.rgb(14, 116, 144) }, 120 + layer * 40)
                     canvas.drawPath(path, paint)
                 }
@@ -265,7 +265,7 @@ object VfxVideoEngine {
             VfxTheme.NEON -> {
                 val horizon = H * 0.64f
                 val sunR = min(W, H) * 0.30f
-                val sg = LinearGradient(0f, horizon - sunR * 2, 0f, horizon, intArrayOf(Color.rgb(245, 158, 11), Color.rgb(236, 72, 153), Color.rgb(139, 92, 246)), Shader.TileMode.CLAMP)
+                val sg = LinearGradient(0f, horizon - sunR * 2, 0f, horizon, intArrayOf(Color.rgb(245, 158, 11), Color.rgb(236, 72, 153), Color.rgb(139, 92, 246)), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
                 paint.shader = sg
                 canvas.drawArc(W / 2f - sunR, horizon - sunR, W / 2f + sunR, horizon + sunR, 180f, 180f, true, paint)
                 paint.shader = null
@@ -351,7 +351,7 @@ object VfxVideoEngine {
                         val y2 = baseY + 30 + sin(x2 / 170.0 - t * 0.28 + b) * 18
                         path.lineTo(x2.toFloat(), y2.toFloat())
                     }
-                    path.closePath()
+                    path.close()
                     paint.color = withAlpha(when (b) { 0 -> Color.rgb(52, 211, 153); 1 -> Color.rgb(167, 139, 250); else -> Color.rgb(103, 232, 249) }, 52)
                     canvas.drawPath(path, paint)
                 }
@@ -421,8 +421,7 @@ object VfxVideoEngine {
         canvas.drawRect(18f, H - 26f, 18f + (W - 36) * prog, H - 20f, barPaint)
 
         // vignette
-        val vg = RadialGradient(W / 2f, H / 2f, min(W, H) * 0.38f, W / 2f, H / 2f, max(W, H) * 0.78f,
-            intArrayOf(withAlpha(Color.BLACK, 0), withAlpha(Color.BLACK, 105)), floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
+        val vg = RadialGradient(W / 2f, H / 2f, max(W, H) * 0.78f, intArrayOf(withAlpha(Color.BLACK, 0), withAlpha(Color.BLACK, 105)), floatArrayOf(0.45f, 1f), Shader.TileMode.CLAMP)
         canvas.drawRect(0f, 0f, W.toFloat(), H.toFloat(), Paint().apply { shader = vg })
     }
 
@@ -466,7 +465,7 @@ object VfxVideoEngine {
         path.moveTo(x, y + s * 0.9f)
         path.cubicTo(x - s * 1.4f, y + s * 0.1f, x - s * 0.7f, y - s * 0.9f, x, y - s * 0.25f)
         path.cubicTo(x + s * 0.7f, y - s * 0.9f, x + s * 1.4f, y + s * 0.1f, x, y + s * 0.9f)
-        path.closePath()
+        path.close()
         canvas.drawPath(path, paint)
     }
 }

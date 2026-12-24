@@ -13527,7 +13527,8 @@
     "vfx.updater.openApp": "Open AntiGem",
     "vfx.updater.download": "Download",
     "vfx.updater.newVersionReady": "New VFX AI version is ready",
-    "vfx.updater.tapToOpenUpdate": "Tap to open the update inside the app"
+    "vfx.updater.tapToOpenUpdate": "Tap to open the update inside the app",
+    "vfx.studio.preview": "Preview"
   },
   "notes": {
     "settings.language.aiOff": "Segmented button: the agent picks its reply language",

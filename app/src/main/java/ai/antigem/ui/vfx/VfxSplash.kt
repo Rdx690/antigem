@@ -58,7 +58,7 @@ import kotlin.math.sin
 @Composable
 fun VfxSplashScreen(modifier: Modifier = Modifier, onFinished: () -> Unit) {
     val scale = remember { Animatable(0.72f) }
-    val alpha = remember { Animatable(0f) }
+    val logoAlpha = remember { Animatable(0f) }
     val bar = remember { Animatable(0f) }
     val sweep = remember { Animatable(-1.4f) }
     val letterProgress = remember { Animatable(0f) }
@@ -73,7 +73,7 @@ fun VfxSplashScreen(modifier: Modifier = Modifier, onFinished: () -> Unit) {
                 timeSec = (System.nanoTime() - startNs) / 1_000_000_000f
             }
         }
-        launch { alpha.animateTo(1f, tween(420, easing = FastOutSlowInEasing)) }
+        launch { logoAlpha.animateTo(1f, tween(420, easing = FastOutSlowInEasing)) }
         launch {
             scale.animateTo(1.06f, spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow))
             scale.animateTo(1f, tween(520, easing = FastOutSlowInEasing))
@@ -120,7 +120,7 @@ fun VfxSplashScreen(modifier: Modifier = Modifier, onFinished: () -> Unit) {
         Column(
             modifier = Modifier
                 .align(Alignment.Center)
-                .graphicsLayer { alpha = fadeOut.value },
+                .graphicsLayer { this.alpha = fadeOut.value },
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
@@ -129,7 +129,7 @@ fun VfxSplashScreen(modifier: Modifier = Modifier, onFinished: () -> Unit) {
                     .graphicsLayer {
                         scaleX = scale.value
                         scaleY = scale.value
-                        this.alpha = alpha.value
+                        this.alpha = logoAlpha.value
                     }
                     .clip(RoundedCornerShape(36.dp))
                     .background(Color.White)

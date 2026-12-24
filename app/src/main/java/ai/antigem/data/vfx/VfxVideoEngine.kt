@@ -301,7 +301,7 @@ object VfxVideoEngine {
                     var y = (m[1] + (66 + m[2] * 26) * t) % (H + 28)
                     if (y < 0) y += H + 28
                     val tw = 0.4 + 0.6 * abs(sin(t * 2.4 + m[2] * 4))
-                    drawSparkle(canvas, paint, m[0] + sin(t + m[2]) * 10, y.toFloat(), (4 + m[3] * 3) * (0.6f + 0.4f * tw), Color.rgb(253, 224, 71), (tw * 240).toInt())
+                    drawSparkle(canvas, paint, (m[0] + sin(t + m[2]) * 10).toFloat(), y.toFloat(), ((4 + m[3] * 3) * (0.6f + 0.4f * tw.toFloat())).toFloat(), Color.rgb(253, 224, 71), (tw * 240).toInt())
                 }
                 for (s in stars.take(26)) {
                     canvas.save()
@@ -320,7 +320,7 @@ object VfxVideoEngine {
                 for (f in 0..4) {
                     val fx = ((f * W * 0.24 + t * 26 * (if (f % 2 == 0) 1 else -1)) % (W + 300) + W + 300) % (W + 300) - 150
                     paint.color = withAlpha(Color.rgb(203, 213, 225), 34)
-                    canvas.drawOval(RectF(fx - 160f, H * (0.52f + f * 0.09f) - 24f, fx + 160f, H * (0.52f + f * 0.09f) + 24f), paint)
+                    canvas.drawOval(RectF((fx - 160).toFloat(), H * (0.52f + f * 0.09f) - 24f, (fx + 160).toFloat(), H * (0.52f + f * 0.09f) + 24f), paint)
                 }
                 for (s in stars.take(46)) {
                     val tw = 0.3 + 0.5 * abs(sin(t + s[2] * 3))

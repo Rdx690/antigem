@@ -13529,7 +13529,6 @@
     "vfx.studio.codeModel": "Code model — coding + chat only (blank = default)",
     "vfx.studio.freeNoKey": "FREE models — no API key needed, tap to fill:",
     "vfx.studio.saveBrain": "Save AI brain",
-    "vfx.studio.freeNoKey": "Free · no key needed",
     "vfx.studio.needsKey": "Bring your own key",
     "vfx.studio.onDevice": "Runs on this phone · no key, works offline",
     "vfx.studio.bestFor": "Best for",

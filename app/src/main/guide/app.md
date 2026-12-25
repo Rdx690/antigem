@@ -78,7 +78,7 @@ Choose Open full chat for a read-only view of the member’s session. Expand the
 
 ## VFX AI Studio (code, video, song, game, image, animation)
 Open the sparkle page from the floating switcher (the sparkle icon in the pill). One prompt creates things in eight modes: AI Chat, Code/App, Video/VFX, Music/Song, Game, Image, Animation and Script.
-- Video/VFX renders a finished MP4 on the phone itself (theme from your words: rain, fire, galaxy, ocean, neon, aurora and more; pick 3/5/8/10 seconds). If the phone encoder refuses, a live animation file is saved instead.
+- Video/VFX first tries real AI video generation, Google Flow style: with your own Gemini key it uses Veo (set a veo-* name in the Media model field to pick the version), with a Pollinations key it uses the Pollinations Veo models, and it also tries the free no-key video beta — AI video takes a minute or two. If every AI route fails (or you turn "Use online AI brain first" off), it renders a finished MP4 on the phone itself (theme from your words: rain, fire, galaxy, ocean, neon, aurora and more; pick 3/5/8/10 seconds). If the phone encoder refuses, a live animation file is saved instead.
 - Music/Song writes full lyrics (verse/chorus/bridge) and renders a real audio track (lofi, sad, party, devotional, rap, rock, electronic, romantic, pop by your words). Play it in the studio or share the file.
 - Game builds a playable single-file game (runner, snake, shooter or memory) you can preview in the studio, save and share; Animation builds a live canvas animation the same way.
 - Image uses the free Flux model (needs internet, no key). Script writes a production script (scenes, camera, dialogue, VFX, sound) with render notes.

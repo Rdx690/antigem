@@ -223,7 +223,7 @@ fun VfxStudioScreen(
         onDispose { runCatching { player.release() } }
     }
 
-    LaunchedEffect(mode) { useOnline = mode == VfxMode.CHAT }
+    LaunchedEffect(mode) { useOnline = mode == VfxMode.CHAT || mode == VfxMode.VIDEO }
 
     fun setStatus(text: String) { scope.launch { status = text } }
 
@@ -270,19 +270,36 @@ fun VfxStudioScreen(
                         val script = scriptText ?: VfxScriptEngine.videoScript(idea).fullText()
                         val scriptFile = VfxFiles.newFile(appContext, "scripts", idea, "txt")
                         withContext(Dispatchers.IO) { scriptFile.writeText(script) }
-                        setStatus("Video render ho raha hai — phone pe hi, thoda time lagega…")
-                        val videoFile = VfxFiles.newFile(appContext, "video", idea, "mp4")
-                        try {
-                            withContext(Dispatchers.IO) {
-                                VfxVideoEngine.render(idea, videoSeconds, videoFile) { _, msg -> setStatus(msg) }
+                        var aiVideoFile: File? = null
+                        if (useOnline) {
+                            val target = VfxFiles.newFile(appContext, "video", idea, "mp4")
+                            runCatching {
+                                withContext(Dispatchers.IO) {
+                                    VfxAiVideo.generate(appContext, idea, videoSeconds, target) { msg -> setStatus(msg) }
+                                }
+                            }.onSuccess { aiVideoFile = it }
+                            if (aiVideoFile == null) {
+                                setStatus("AI video nahi bana — built-in video bana raha hoon…")
                             }
-                            UiResult("video", VfxPrompt.title(idea), body = script, file = videoFile)
-                        } catch (e: Exception) {
-                            val html = VfxAnimationEngine.html(idea)
-                            val htmlFile = VfxFiles.newFile(appContext, "animations", idea, "html")
-                            withContext(Dispatchers.IO) { htmlFile.writeText(html) }
-                            setStatus("MP4 nahi bana (" + (e.message ?: "encoder error") + ") — live animation file saved hai, wahi chalegi browser me!")
-                            UiResult("html", VfxPrompt.title(idea), body = script, html = html, file = htmlFile)
+                        }
+                        val readyAiVideo = aiVideoFile
+                        if (readyAiVideo != null) {
+                            UiResult("video", VfxPrompt.title(idea), body = script, file = readyAiVideo)
+                        } else {
+                            setStatus("Video render ho raha hai — phone pe hi, thoda time lagega…")
+                            val videoFile = VfxFiles.newFile(appContext, "video", idea, "mp4")
+                            try {
+                                withContext(Dispatchers.IO) {
+                                    VfxVideoEngine.render(idea, videoSeconds, videoFile) { _, msg -> setStatus(msg) }
+                                }
+                                UiResult("video", VfxPrompt.title(idea), body = script, file = videoFile)
+                            } catch (e: Exception) {
+                                val html = VfxAnimationEngine.html(idea)
+                                val htmlFile = VfxFiles.newFile(appContext, "animations", idea, "html")
+                                withContext(Dispatchers.IO) { htmlFile.writeText(html) }
+                                setStatus("MP4 nahi bana (" + (e.message ?: "encoder error") + ") — live animation file saved hai, wahi chalegi browser me!")
+                                UiResult("html", VfxPrompt.title(idea), body = script, html = html, file = htmlFile)
+                            }
                         }
                     }
                     VfxMode.MUSIC -> {

@@ -44,6 +44,8 @@ import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -77,10 +79,12 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
 import ai.antigem.R
 import ai.antigem.data.vfx.VfxAiClient
 import ai.antigem.data.vfx.VfxCodeEngine
 import ai.antigem.data.vfx.VfxAiVideo
+import ai.antigem.data.vfx.VfxAutoPost
 import ai.antigem.data.vfx.VfxLiveDeploy
 import ai.antigem.data.vfx.VfxAnimationEngine
 import ai.antigem.data.vfx.VfxCatalog
@@ -206,6 +210,8 @@ fun VfxStudioScreen(
     var result by remember { mutableStateOf<UiResult?>(null) }
     var lastPrompt by remember { mutableStateOf("") }
     var historyTick by remember { mutableIntStateOf(0) }
+    var autoPack by remember { mutableStateOf<VfxAutoPost.SeoPack?>(null) }
+    var autoPackFile by remember { mutableStateOf<File?>(null) }
 
     var providerId by remember { mutableStateOf(VfxPrefs.providerId(appContext)) }
     var modelText by remember { mutableStateOf(VfxPrefs.modelId(appContext)) }
@@ -441,6 +447,38 @@ fun VfxStudioScreen(
                 status = L.vfx.studio.failed + ": " + (e.message ?: e.javaClass.simpleName)
             }
             busy = false
+        }
+    }
+
+    val packNow = autoPack
+    if (packNow != null) {
+        Dialog(onDismissRequest = { autoPack = null }) {
+            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
+                Column(modifier = Modifier.padding(18.dp).verticalScroll(rememberScrollState())) {
+                    Text(L.vfx.studio.autoPost, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(10.dp))
+                    Text(packNow.bestTitle, style = MaterialTheme.typography.titleSmall)
+                    Text(L.vfx.studio.autoPostBest + ": " + packNow.bestScore + "/100 · " + packNow.bestTime, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(8.dp))
+                    Text(packNow.description, style = MaterialTheme.typography.bodySmall, maxLines = 5)
+                    Spacer(Modifier.height(14.dp))
+                    Button(onClick = {
+                        autoPackFile?.let { VfxAutoPost.shareToYouTube(context, it, packNow.bestTitle, packNow.description) }
+                        autoPack = null
+                    }, modifier = Modifier.fillMaxWidth()) { Text(L.vfx.studio.uploadYouTube) }
+                    Spacer(Modifier.height(8.dp))
+                    Button(onClick = {
+                        autoPackFile?.let { VfxAutoPost.shareToInstagram(context, it, packNow.igCaption) }
+                        autoPack = null
+                    }, modifier = Modifier.fillMaxWidth()) { Text(L.vfx.studio.uploadInstagram) }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = {
+                        clipboard.setText(AnnotatedString(VfxAutoPost.packText(packNow)))
+                        Toast.makeText(context, L.vfx.studio.copied, Toast.LENGTH_SHORT).show()
+                    }, modifier = Modifier.fillMaxWidth()) { Text(L.vfx.studio.copyPack) }
+                    TextButton(onClick = { autoPack = null }, modifier = Modifier.fillMaxWidth()) { Text(L.common.close) }
+                }
+            }
         }
     }
 
@@ -827,6 +865,26 @@ fun VfxStudioScreen(
                                     Icon(Icons.Outlined.Code, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
                                     Text(L.vfx.studio.openIde, style = MaterialTheme.typography.labelLarge)
+                                }
+                            }
+                        }
+                        val mediaFile = current.file
+                        if (mediaFile != null && (current.kind == "video" || current.kind == "image")) {
+                            Surface(shape = RoundedCornerShape(999.dp), color = MaterialTheme.colorScheme.surface, onClick = {
+                                scope.launch {
+                                    val pack = withContext(Dispatchers.IO) {
+                                        val p = VfxAutoPost.analyze(lastPrompt.ifBlank { current.title }, current.kind, mediaFile)
+                                        VfxAutoPost.savePack(mediaFile, p)
+                                        p
+                                    }
+                                    autoPack = pack
+                                    autoPackFile = mediaFile
+                                }
+                            }) {
+                                Row(modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Outlined.Send, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(L.vfx.studio.autoPost, style = MaterialTheme.typography.labelLarge)
                                 }
                             }
                         }

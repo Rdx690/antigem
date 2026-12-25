@@ -80,6 +80,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import ai.antigem.R
 import ai.antigem.data.vfx.VfxAiClient
 import ai.antigem.data.vfx.VfxCodeEngine
+import ai.antigem.data.vfx.VfxAiVideo
 import ai.antigem.data.vfx.VfxLiveDeploy
 import ai.antigem.data.vfx.VfxAnimationEngine
 import ai.antigem.data.vfx.VfxCatalog

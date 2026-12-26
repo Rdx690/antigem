@@ -467,7 +467,7 @@ class OpenCodeChatBackend(
             ai.antigem.data.agent.claude.BridgeStartup.isStartingUp()
         ) {
             if (_state.value != OpenCodeState.READY) _state.value = OpenCodeState.CHECKING
-            delay(2_000)
+            delay(500)
             result = client.status()
         }
         if (result.isSuccess) ai.antigem.data.agent.claude.BridgeStartup.markReached()
@@ -496,7 +496,7 @@ class OpenCodeChatBackend(
                 .onSuccess { job ->
                     _cliJob.value = job
                     while (isActive) {
-                        delay(1_500)
+                        delay(500)
                         val j = client.cliJob().getOrNull() ?: continue
                         _cliJob.value = j
                         if (!j.running) {
@@ -603,7 +603,7 @@ class OpenCodeChatBackend(
                         .sortedWith(compareBy({ !it.isDefault }, { it.baseName.lowercase() }, { it.displayName.lowercase() }))
                     // OpenCode answers /api/info before its providers and models finish booting; retry briefly on empty or transient failure.
                     if ((res == null || list.isEmpty()) && attempt < 3) {
-                        delay(1_500)
+                        delay(1_000)
                         continue
                     }
                     if (res != null) {
@@ -1263,7 +1263,7 @@ class OpenCodeChatBackend(
         if (subject.isBlank()) return
         val model = modelRefJson(_selectedModelId.value)
         backendScope.launch {
-            delay(6_000)
+            delay(1_500)
             val current = client.get("/session/$sessionId").getOrNull().obj().o("data").str("title")
             if (!current.isNullOrBlank()) return@launch
             // one stateless call with just this prompt (the chat's own context would be its whole system prompt, tools
@@ -1609,7 +1609,7 @@ class OpenCodeChatBackend(
         watchdogJob = backendScope.launch(worker) {
             var shownNotice: String? = null
             while (isActive && attachedId == id && transcript.isTurnActive) {
-                delay(5_000)
+                delay(2_000)
                 if (attachedId != id || !transcript.isTurnActive) break
                 val turn = activeTurns[id] ?: break
                 if (turn.timeoutInterruptAccepted) break

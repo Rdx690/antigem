@@ -30,13 +30,14 @@ object VfxCatalog {
     val providers: List<VfxProvider> = listOf(
         VfxProvider(
             AUTO, "Auto — best available", "", "", needsKey = false, free = true,
-            bestFor = "Sab kuch: free online AI when reachable, otherwise the built-in on-device engines"
+            bestFor = "Sab kuch: free online AI when reachable, otherwise the built-in on-device engines",
+            models = listOf("openai-fast", "openai-large", "openai")
         ),
         VfxProvider(
             POLLINATIONS, "Pollinations Free", "https://text.pollinations.ai", "openai-fast",
             needsKey = false, free = true,
             bestFor = "Chat, scripts, lyrics and images (Flux) — no account, no key",
-            models = listOf("openai-fast", "openai-large", "flux")
+            models = listOf("openai-fast", "openai-large", "openai", "openai/gpt-5.4-nano", "flux")
         ),
         VfxProvider(
             AGENTS, "Coding agents (Claude / Codex / Antigravity / OpenCode / DSH)", "", "",

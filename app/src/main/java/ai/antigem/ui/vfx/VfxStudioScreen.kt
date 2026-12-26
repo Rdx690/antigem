@@ -1105,7 +1105,7 @@ private fun FreeModelChips(current: String, onPick: (String) -> Unit) {
     Text(L.vfx.studio.freeNoKey, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
     Spacer(Modifier.height(4.dp))
     Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (model in listOf("openai-fast", "openai-large")) {
+        for (model in listOf("openai-fast", "openai-large", "openai")) {
             Surface(
                 shape = RoundedCornerShape(999.dp),
                 color = if (current == model) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,

@@ -7,6 +7,14 @@ edit it by hand.
 For what the app can do today, see the [README](README.md) and the [docs](https://antigem.github.io/docs/). The whole
 documentation as one text file, for AI tools: [llms-full.txt](https://antigem.github.io/llms-full.txt).
 
+## 2.1.2 · 2026-12-26
+
+1. NEW Domains manager in VFX Studio: every deployed HTML/Node project in one list — start it live, copy its local or public link, and edit its domain name + public URL (saved per project), so bots and HTML deploys are reachable by everyone
+2. ngrok joins the public-domain supervisor (Cloudflare → ngrok → localhost.run/serveo) with automatic restart — public domains for deployed sites whenever the internet is on
+3. Real AI video, Google Flow style: Veo with your Gemini key, Pollinations Veo models, or the free no-key beta — with the built-in on-device MP4 as fallback
+4. Auto-Post automation: auto-analyzed SEO pack (scored titles, description, tags, hashtags, Instagram caption, best posting time) with one-tap YouTube/Instagram upload
+5. Separate Media (video + image) and Code (coding + chat) models in the AI brain card, with FREE no-key model chips on the Auto/Pollinations route
+
 ## 2.1.1 · 2026-12-24
 
 1. NEW Code/App mode in VFX AI Studio: one prompt becomes complete runnable Python, Node.js or HTML code (calculator, games, todo, servers, web pages and more) saved with a README and openable in the IDE — the built-in offline generator needs no key and has no usage limit
@@ -26,7 +34,7 @@ documentation as one text file, for AI tools: [llms-full.txt](https://antigem.gi
 7. Send any VFX script, song or game brief straight to your coding agent in chat and it builds the full project in the IDE
 8. Stronger update alerts: when a new version is released, a high-priority notification opens the in-app update dialog, and the app rechecks for updates the moment you tap it
 
-## 3.0.0-beta.3 (beta) · 2026-12-24
+## 3.0.0-beta.3 (beta) · 2026-12-26
 
 1. Follow Teams members’ tool calls, thinking and elapsed time live. Group chats now show avatars and group messages by sender
 2. Expand a member’s sessions in the sidebar to browse them in read-only mode, or review the work behind a reply. Long histories now load in pages to reduce memory use
@@ -80,7 +88,7 @@ documentation as one text file, for AI tools: [llms-full.txt](https://antigem.gi
 22. Plugins now refresh MCP schemas automatically after updates and show clearer errors when missing approval cancels an install or update
 23. Fixed a UI focus crash when removing focused views in lists, fixed sidebar lag when opening Settings, and fixed floating text selection and navigation pill positioning in right-to-left (Arabic) layouts
 
-## 3.0.0-alpha.2 (alpha) · 2026-12-24
+## 3.0.0-alpha.2 (alpha) · 2026-12-26
 
 1. Added more options to Settings. The update is still in progress.
 

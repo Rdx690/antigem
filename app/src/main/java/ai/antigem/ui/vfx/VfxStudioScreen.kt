@@ -85,6 +85,7 @@ import ai.antigem.data.vfx.VfxAiClient
 import ai.antigem.data.vfx.VfxCodeEngine
 import ai.antigem.data.vfx.VfxAiVideo
 import ai.antigem.data.vfx.VfxAutoPost
+import ai.antigem.data.vfx.VfxDomains
 import ai.antigem.data.vfx.VfxLiveDeploy
 import ai.antigem.data.vfx.VfxAnimationEngine
 import ai.antigem.data.vfx.VfxCatalog
@@ -212,6 +213,11 @@ fun VfxStudioScreen(
     var historyTick by remember { mutableIntStateOf(0) }
     var autoPack by remember { mutableStateOf<VfxAutoPost.SeoPack?>(null) }
     var autoPackFile by remember { mutableStateOf<File?>(null) }
+    var showDomains by remember { mutableStateOf(false) }
+    var domainsTick by remember { mutableIntStateOf(0) }
+    var editingDomain by remember { mutableStateOf<VfxDomains.Entry?>(null) }
+    var editSlugText by remember { mutableStateOf("") }
+    var editPublicText by remember { mutableStateOf("") }
 
     var providerId by remember { mutableStateOf(VfxPrefs.providerId(appContext)) }
     var modelText by remember { mutableStateOf(VfxPrefs.modelId(appContext)) }
@@ -477,6 +483,100 @@ fun VfxStudioScreen(
                         Toast.makeText(context, L.vfx.studio.copied, Toast.LENGTH_SHORT).show()
                     }, modifier = Modifier.fillMaxWidth()) { Text(L.vfx.studio.copyPack) }
                     TextButton(onClick = { autoPack = null }, modifier = Modifier.fillMaxWidth()) { Text(L.common.close) }
+                }
+            }
+        }
+    }
+
+    val domainEntries = remember(domainsTick, showDomains) { if (showDomains) VfxDomains.list(appContext) else emptyList() }
+    if (showDomains) {
+        Dialog(onDismissRequest = { showDomains = false }) {
+            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
+                Column(modifier = Modifier.padding(18.dp).verticalScroll(rememberScrollState())) {
+                    Text(L.vfx.studio.myDomains, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(4.dp))
+                    Text(L.vfx.studio.domainsHint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(12.dp))
+                    if (domainEntries.isEmpty()) {
+                        Text(L.vfx.studio.noCreations, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    for (entry in domainEntries) {
+                        Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Text(entry.slug, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                Text(entry.localLink, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    if (entry.publicDomain.isNotBlank()) entry.publicDomain else L.vfx.studio.noPublicDomain,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (entry.publicDomain.isNotBlank()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    val main = entry.mainFile
+                                    if (main != null) {
+                                        TextButton(onClick = {
+                                            scope.launch {
+                                                val plan = runCatching {
+                                                    withContext(Dispatchers.IO) { VfxLiveDeploy.prepare(main, entry.slug) }
+                                                }.getOrNull()
+                                                if (plan != null) {
+                                                    if (ai.antigem.data.preferences.AuthPreferences.remoteShell) {
+                                                        Toast.makeText(context, L.vfx.studio.liveKitReady, Toast.LENGTH_LONG).show()
+                                                    } else {
+                                                        val run = ai.antigem.data.run.RunManager.start(appContext, "Live — " + plan.slug, plan.command, plan.folder.absolutePath)
+                                                        ai.antigem.data.run.RunPanel.show(run.id, plan.folder.absolutePath)
+                                                        showDomains = false
+                                                    }
+                                                }
+                                            }
+                                        }) { Text(L.vfx.studio.liveTermux) }
+                                    }
+                                    TextButton(onClick = {
+                                        clipboard.setText(AnnotatedString(entry.bestLink))
+                                        Toast.makeText(context, L.vfx.studio.copied, Toast.LENGTH_SHORT).show()
+                                    }) { Text(L.vfx.studio.copy) }
+                                    TextButton(onClick = {
+                                        editingDomain = entry
+                                        editSlugText = entry.slug
+                                        editPublicText = entry.publicDomain
+                                    }) { Text(L.vfx.studio.editDomain) }
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                    }
+                    TextButton(onClick = { showDomains = false }, modifier = Modifier.fillMaxWidth()) { Text(L.common.close) }
+                }
+            }
+        }
+    }
+    val editingNow = editingDomain
+    if (editingNow != null) {
+        Dialog(onDismissRequest = { editingDomain = null }) {
+            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Text(L.vfx.studio.editDomain, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = editSlugText, onValueChange = { editSlugText = it },
+                        label = { Text(L.vfx.studio.domainName) }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = editPublicText, onValueChange = { editPublicText = it },
+                        label = { Text(L.vfx.studio.publicDomain) }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    Button(onClick = {
+                        val renamed = VfxDomains.rename(editingNow.folder, editSlugText)
+                        VfxDomains.savePublicDomain(renamed, editPublicText)
+                        domainsTick++
+                        editingDomain = null
+                        Toast.makeText(context, L.vfx.studio.domainSaved, Toast.LENGTH_SHORT).show()
+                    }, modifier = Modifier.fillMaxWidth()) { Text(L.vfx.studio.saveDomain) }
+                    TextButton(onClick = { editingDomain = null }, modifier = Modifier.fillMaxWidth()) { Text(L.common.close) }
                 }
             }
         }
@@ -944,6 +1044,10 @@ fun VfxStudioScreen(
         }
 
         Spacer(Modifier.height(20.dp))
+        OutlinedButton(onClick = { showDomains = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(L.vfx.studio.myDomains)
+        }
+        Spacer(Modifier.height(10.dp))
         Text(L.vfx.studio.creations, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
         val creations = remember(historyTick) { VfxFiles.list(appContext) }

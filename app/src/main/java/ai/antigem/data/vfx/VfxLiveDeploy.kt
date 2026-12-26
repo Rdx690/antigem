@@ -66,8 +66,8 @@ object VfxLiveDeploy {
         appendLine("  http://<phone-ka-IP>:8080/" + slug + "/ wala link — MOBILE DATA OFF hone pe bhi")
         appendLine("  chalega, kyunki ye tumhare phone ke andar ka network hai.")
         appendLine("- Asli PUBLIC domain (pure internet se) sirf data/internet ON pe banta hai:")
-        appendLine("  bash live-domain.sh  ->  random domain milega (cloudflared / localhost.run /")
-        appendLine("  serveo teeno free raste auto-try hote hain; tunnel girne pe supervisor khud")
+        appendLine("  bash live-domain.sh  ->  random domain milega (cloudflared / ngrok /")
+        appendLine("  localhost.run / serveo auto-try hote hain; ngrok ke liye free token config karo;")
         appendLine("  restart karta hai — domain hamesha chalu rehta hai jab tak internet ON hai.")
         appendLine("  Ek saath local + public:  PUBLIC=1 bash start-live.sh")
         appendLine()
@@ -248,8 +248,8 @@ echo "Live band ho gaya."
 #!/usr/bin/env bash
 # Public LIVE domain supervisor — hamesha chalu rakho.
 # Internet ON hone pe ek auto random public domain banegi; tunnel girne pe
-# khud restart hoga. Teeno free raste try hote hain: cloudflared, phir
-# localhost.run / serveo (ssh) baari-baari.
+# khud restart hoga. Free raste try hote hain: cloudflared, phir ngrok
+# (free token config ho to), phir localhost.run / serveo (ssh) baari-baari.
 cd "%%D%%(dirname "%%D%%0")" || exit 1
 trap 'echo "Public domain band ho gaya."; exit 0' INT TERM
 PORT=8080
@@ -268,6 +268,9 @@ while true; do
   if command -v cloudflared >/dev/null 2>&1; then
     echo ">> Cloudflare public domain bana raha hoon (link neeche aayega)..."
     cloudflared tunnel --url "http://127.0.0.1:%%D%%PORT"
+  elif command -v ngrok >/dev/null 2>&1 && { [ -n "%%D%%{NGROK_AUTHTOKEN:-}" ] || [ -f "%%D%%HOME/.config/ngrok/ngrok.yml" ]; }; then
+    echo ">> ngrok public domain bana raha hoon (link neeche aayega)..."
+    ngrok http %%D%%PORT
   elif command -v ssh >/dev/null 2>&1; then
     TRY=%%D%%(( %%D%%TRY + 1 ))
     if [ %%D%%(( %%D%%TRY % 2 )) -eq 1 ]; then
@@ -279,6 +282,7 @@ while true; do
     fi
   else
     echo "Pehle ek baar install karo:  pkg install -y cloudflared openssh  (10 sec me dobara check hoga)"
+    echo "ngrok ke liye: ngrok.com se free account bana ke  ngrok config add-authtoken <TOKEN>  chalao, phir ngrok bhi auto-try hoga." 
     sleep 10
     continue
   fi

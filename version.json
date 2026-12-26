@@ -1,13 +1,13 @@
 {
-  "version_code": 176,
-  "version_name": "2.1.1",
+  "version_code": 177,
+  "version_name": "2.1.2",
   "min_supported_version_code": 2,
   "changelog": [
-    "NEW Code/App mode in VFX AI Studio: one prompt becomes complete runnable Python, Node.js or HTML code (calculator, games, todo, servers, web pages and more) saved with a README and openable in the IDE — the built-in offline generator needs no key and has no usage limit",
-    "Termux Live deploy: HTML and Node-server results get a one-tap live server with auto-generated links that keep working with mobile data off (same Wi-Fi/hotspot), plus a Termux deploy kit with start/stop scripts and wake-lock",
-    "Public live domain, always on: a free auto-domain supervisor (Cloudflare, localhost.run, serveo) with automatic restart keeps your HTML reachable from the internet whenever data is on — or start local + public together with PUBLIC=1",
-    "More glass themes: five one-tap glass presets (Crystal Clear, Light Frost, Classic Frost, Deep Frost, Ultra Frost) in Settings → Appearance → Glass & motion, with the blur range extended up to 220%",
-    "New accent colors Indigo, Lime and Amber for Monet themes, plus the usual polish and fixes"
+    "NEW Domains manager in VFX Studio: every deployed HTML/Node project in one list — start it live, copy its local or public link, and edit its domain name + public URL (saved per project), so bots and HTML deploys are reachable by everyone",
+    "ngrok joins the public-domain supervisor (Cloudflare → ngrok → localhost.run/serveo) with automatic restart — public domains for deployed sites whenever the internet is on",
+    "Real AI video, Google Flow style: Veo with your Gemini key, Pollinations Veo models, or the free no-key beta — with the built-in on-device MP4 as fallback",
+    "Auto-Post automation: auto-analyzed SEO pack (scored titles, description, tags, hashtags, Instagram caption, best posting time) with one-tap YouTube/Instagram upload",
+    "Separate Media (video + image) and Code (coding + chat) models in the AI brain card, with FREE no-key model chips on the Auto/Pollinations route"
   ],
   "is_critical": false,
   "beta": {

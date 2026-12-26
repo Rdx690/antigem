@@ -7,6 +7,12 @@ edit it by hand.
 For what the app can do today, see the [README](README.md) and the [docs](https://antigem.github.io/docs/). The whole
 documentation as one text file, for AI tools: [llms-full.txt](https://antigem.github.io/llms-full.txt).
 
+## 2.1.3 · 2026-12-26
+
+1. NEW VFX AI logo everywhere: home-screen icon (all sizes), opening splash, About and update notifications now carry the new crown VFX AI badge
+2. OpenCode responds faster: quicker ready checks, job/model polling and stall detection, so replies and progress show sooner
+3. More FREE chat models with no API key: openai and openai/gpt-5.4-nano join the Pollinations list, the Auto brain gets free model chips too, and the Media/Code FREE chips gain openai
+
 ## 2.1.2 · 2026-12-26
 
 1. NEW Domains manager in VFX Studio: every deployed HTML/Node project in one list — start it live, copy its local or public link, and edit its domain name + public URL (saved per project), so bots and HTML deploys are reachable by everyone

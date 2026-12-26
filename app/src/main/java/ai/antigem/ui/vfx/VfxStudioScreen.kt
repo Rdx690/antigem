@@ -44,6 +44,8 @@ import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -77,9 +79,13 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
 import ai.antigem.R
 import ai.antigem.data.vfx.VfxAiClient
 import ai.antigem.data.vfx.VfxCodeEngine
+import ai.antigem.data.vfx.VfxAiVideo
+import ai.antigem.data.vfx.VfxAutoPost
+import ai.antigem.data.vfx.VfxDomains
 import ai.antigem.data.vfx.VfxLiveDeploy
 import ai.antigem.data.vfx.VfxAnimationEngine
 import ai.antigem.data.vfx.VfxCatalog
@@ -205,11 +211,20 @@ fun VfxStudioScreen(
     var result by remember { mutableStateOf<UiResult?>(null) }
     var lastPrompt by remember { mutableStateOf("") }
     var historyTick by remember { mutableIntStateOf(0) }
+    var autoPack by remember { mutableStateOf<VfxAutoPost.SeoPack?>(null) }
+    var autoPackFile by remember { mutableStateOf<File?>(null) }
+    var showDomains by remember { mutableStateOf(false) }
+    var domainsTick by remember { mutableIntStateOf(0) }
+    var editingDomain by remember { mutableStateOf<VfxDomains.Entry?>(null) }
+    var editSlugText by remember { mutableStateOf("") }
+    var editPublicText by remember { mutableStateOf("") }
 
     var providerId by remember { mutableStateOf(VfxPrefs.providerId(appContext)) }
     var modelText by remember { mutableStateOf(VfxPrefs.modelId(appContext)) }
     var keyText by remember { mutableStateOf(VfxPrefs.apiKey(appContext)) }
     var endpointText by remember { mutableStateOf(VfxPrefs.customEndpoint(appContext)) }
+    var mediaModelText by remember { mutableStateOf(VfxPrefs.mediaModelId(appContext)) }
+    var codeModelText by remember { mutableStateOf(VfxPrefs.codeModelId(appContext)) }
     var brainExpanded by remember { mutableStateOf(false) }
     val provider = VfxCatalog.byId(providerId)
 
@@ -221,7 +236,7 @@ fun VfxStudioScreen(
         onDispose { runCatching { player.release() } }
     }
 
-    LaunchedEffect(mode) { useOnline = mode == VfxMode.CHAT }
+    LaunchedEffect(mode) { useOnline = mode == VfxMode.CHAT || mode == VfxMode.VIDEO }
 
     fun setStatus(text: String) { scope.launch { status = text } }
 
@@ -246,7 +261,7 @@ fun VfxStudioScreen(
                         if (useOnline) {
                             runCatching {
                                 withContext(Dispatchers.IO) {
-                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.CHAT), idea)
+                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.CHAT), idea, mode = VfxMode.CHAT)
                                 }
                             }.onSuccess { answer = it }
                         }
@@ -261,26 +276,43 @@ fun VfxStudioScreen(
                         if (useOnline) {
                             runCatching {
                                 withContext(Dispatchers.IO) {
-                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.VIDEO), idea)
+                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.VIDEO), idea, mode = VfxMode.VIDEO)
                                 }
                             }.onSuccess { scriptText = it }
                         }
                         val script = scriptText ?: VfxScriptEngine.videoScript(idea).fullText()
                         val scriptFile = VfxFiles.newFile(appContext, "scripts", idea, "txt")
                         withContext(Dispatchers.IO) { scriptFile.writeText(script) }
-                        setStatus("Video render ho raha hai — phone pe hi, thoda time lagega…")
-                        val videoFile = VfxFiles.newFile(appContext, "video", idea, "mp4")
-                        try {
-                            withContext(Dispatchers.IO) {
-                                VfxVideoEngine.render(idea, videoSeconds, videoFile) { _, msg -> setStatus(msg) }
+                        var aiVideoFile: File? = null
+                        if (useOnline) {
+                            val target = VfxFiles.newFile(appContext, "video", idea, "mp4")
+                            runCatching {
+                                withContext(Dispatchers.IO) {
+                                    VfxAiVideo.generate(appContext, idea, videoSeconds, target) { msg -> setStatus(msg) }
+                                }
+                            }.onSuccess { aiVideoFile = it }
+                            if (aiVideoFile == null) {
+                                setStatus("AI video nahi bana — built-in video bana raha hoon…")
                             }
-                            UiResult("video", VfxPrompt.title(idea), body = script, file = videoFile)
-                        } catch (e: Exception) {
-                            val html = VfxAnimationEngine.html(idea)
-                            val htmlFile = VfxFiles.newFile(appContext, "animations", idea, "html")
-                            withContext(Dispatchers.IO) { htmlFile.writeText(html) }
-                            setStatus("MP4 nahi bana (" + (e.message ?: "encoder error") + ") — live animation file saved hai, wahi chalegi browser me!")
-                            UiResult("html", VfxPrompt.title(idea), body = script, html = html, file = htmlFile)
+                        }
+                        val readyAiVideo = aiVideoFile
+                        if (readyAiVideo != null) {
+                            UiResult("video", VfxPrompt.title(idea), body = script, file = readyAiVideo)
+                        } else {
+                            setStatus("Video render ho raha hai — phone pe hi, thoda time lagega…")
+                            val videoFile = VfxFiles.newFile(appContext, "video", idea, "mp4")
+                            try {
+                                withContext(Dispatchers.IO) {
+                                    VfxVideoEngine.render(idea, videoSeconds, videoFile) { _, msg -> setStatus(msg) }
+                                }
+                                UiResult("video", VfxPrompt.title(idea), body = script, file = videoFile)
+                            } catch (e: Exception) {
+                                val html = VfxAnimationEngine.html(idea)
+                                val htmlFile = VfxFiles.newFile(appContext, "animations", idea, "html")
+                                withContext(Dispatchers.IO) { htmlFile.writeText(html) }
+                                setStatus("MP4 nahi bana (" + (e.message ?: "encoder error") + ") — live animation file saved hai, wahi chalegi browser me!")
+                                UiResult("html", VfxPrompt.title(idea), body = script, html = html, file = htmlFile)
+                            }
                         }
                     }
                     VfxMode.MUSIC -> {
@@ -289,7 +321,7 @@ fun VfxStudioScreen(
                         if (useOnline) {
                             runCatching {
                                 withContext(Dispatchers.IO) {
-                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.MUSIC), idea)
+                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.MUSIC), idea, mode = VfxMode.MUSIC)
                                 }
                             }.onSuccess { aiLyrics = it }
                         }
@@ -309,7 +341,7 @@ fun VfxStudioScreen(
                         if (useOnline) {
                             runCatching {
                                 withContext(Dispatchers.IO) {
-                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.GAME), idea)
+                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.GAME), idea, mode = VfxMode.GAME)
                                 }
                             }.onSuccess { designText = it }
                         }
@@ -330,7 +362,7 @@ fun VfxStudioScreen(
                         if (useOnline) {
                             runCatching {
                                 withContext(Dispatchers.IO) {
-                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.ANIMATION), idea)
+                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.ANIMATION), idea, mode = VfxMode.ANIMATION)
                                 }
                             }.onSuccess { scriptText = it }
                         }
@@ -349,7 +381,7 @@ fun VfxStudioScreen(
                         val imagePrompt = if (useOnline) {
                             runCatching {
                                 withContext(Dispatchers.IO) {
-                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.IMAGE), idea, maxTokens = 200)
+                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.IMAGE), idea, maxTokens = 200, mode = VfxMode.IMAGE)
                                 }
                             }.getOrNull() ?: idea
                         } else idea
@@ -366,7 +398,7 @@ fun VfxStudioScreen(
                         if (useOnline) {
                             runCatching {
                                 withContext(Dispatchers.IO) {
-                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.CODE), idea + "\n\nLanguage: " + VfxCodeEngine.languageLabel(lang) + ".", maxTokens = 2200)
+                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.CODE), idea + "\n\nLanguage: " + VfxCodeEngine.languageLabel(lang) + ".", maxTokens = 2200, mode = VfxMode.CODE)
                                 }
                             }.onSuccess { aiText = cleanCodeText(it) }
                         }
@@ -402,7 +434,7 @@ fun VfxStudioScreen(
                         if (useOnline) {
                             runCatching {
                                 withContext(Dispatchers.IO) {
-                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.SCRIPT), idea)
+                                    VfxAiClient.ask(appContext, VfxAiClient.systemPromptFor(VfxMode.SCRIPT), idea, mode = VfxMode.SCRIPT)
                                 }
                             }.onSuccess { text = it }
                         }
@@ -421,6 +453,132 @@ fun VfxStudioScreen(
                 status = L.vfx.studio.failed + ": " + (e.message ?: e.javaClass.simpleName)
             }
             busy = false
+        }
+    }
+
+    val packNow = autoPack
+    if (packNow != null) {
+        Dialog(onDismissRequest = { autoPack = null }) {
+            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
+                Column(modifier = Modifier.padding(18.dp).verticalScroll(rememberScrollState())) {
+                    Text(L.vfx.studio.autoPost, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(10.dp))
+                    Text(packNow.bestTitle, style = MaterialTheme.typography.titleSmall)
+                    Text(L.vfx.studio.autoPostBest + ": " + packNow.bestScore + "/100 · " + packNow.bestTime, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(8.dp))
+                    Text(packNow.description, style = MaterialTheme.typography.bodySmall, maxLines = 5)
+                    Spacer(Modifier.height(14.dp))
+                    Button(onClick = {
+                        autoPackFile?.let { VfxAutoPost.shareToYouTube(context, it, packNow.bestTitle, packNow.description) }
+                        autoPack = null
+                    }, modifier = Modifier.fillMaxWidth()) { Text(L.vfx.studio.uploadYouTube) }
+                    Spacer(Modifier.height(8.dp))
+                    Button(onClick = {
+                        autoPackFile?.let { VfxAutoPost.shareToInstagram(context, it, packNow.igCaption) }
+                        autoPack = null
+                    }, modifier = Modifier.fillMaxWidth()) { Text(L.vfx.studio.uploadInstagram) }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = {
+                        clipboard.setText(AnnotatedString(VfxAutoPost.packText(packNow)))
+                        Toast.makeText(context, L.vfx.studio.copied, Toast.LENGTH_SHORT).show()
+                    }, modifier = Modifier.fillMaxWidth()) { Text(L.vfx.studio.copyPack) }
+                    TextButton(onClick = { autoPack = null }, modifier = Modifier.fillMaxWidth()) { Text(L.common.close) }
+                }
+            }
+        }
+    }
+
+    val domainEntries = remember(domainsTick, showDomains) { if (showDomains) VfxDomains.list(appContext) else emptyList() }
+    if (showDomains) {
+        Dialog(onDismissRequest = { showDomains = false }) {
+            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
+                Column(modifier = Modifier.padding(18.dp).verticalScroll(rememberScrollState())) {
+                    Text(L.vfx.studio.myDomains, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(4.dp))
+                    Text(L.vfx.studio.domainsHint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(12.dp))
+                    if (domainEntries.isEmpty()) {
+                        Text(L.vfx.studio.noCreations, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    for (entry in domainEntries) {
+                        Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Text(entry.slug, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                Text(entry.localLink, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    if (entry.publicDomain.isNotBlank()) entry.publicDomain else L.vfx.studio.noPublicDomain,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (entry.publicDomain.isNotBlank()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    val main = entry.mainFile
+                                    if (main != null) {
+                                        TextButton(onClick = {
+                                            scope.launch {
+                                                val plan = runCatching {
+                                                    withContext(Dispatchers.IO) { VfxLiveDeploy.prepare(main, entry.slug) }
+                                                }.getOrNull()
+                                                if (plan != null) {
+                                                    if (ai.antigem.data.preferences.AuthPreferences.remoteShell) {
+                                                        Toast.makeText(context, L.vfx.studio.liveKitReady, Toast.LENGTH_LONG).show()
+                                                    } else {
+                                                        val run = ai.antigem.data.run.RunManager.start(appContext, "Live — " + plan.slug, plan.command, plan.folder.absolutePath)
+                                                        ai.antigem.data.run.RunPanel.show(run.id, plan.folder.absolutePath)
+                                                        showDomains = false
+                                                    }
+                                                }
+                                            }
+                                        }) { Text(L.vfx.studio.liveTermux) }
+                                    }
+                                    TextButton(onClick = {
+                                        clipboard.setText(AnnotatedString(entry.bestLink))
+                                        Toast.makeText(context, L.vfx.studio.copied, Toast.LENGTH_SHORT).show()
+                                    }) { Text(L.vfx.studio.copy) }
+                                    TextButton(onClick = {
+                                        editingDomain = entry
+                                        editSlugText = entry.slug
+                                        editPublicText = entry.publicDomain
+                                    }) { Text(L.vfx.studio.editDomain) }
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                    }
+                    TextButton(onClick = { showDomains = false }, modifier = Modifier.fillMaxWidth()) { Text(L.common.close) }
+                }
+            }
+        }
+    }
+    val editingNow = editingDomain
+    if (editingNow != null) {
+        Dialog(onDismissRequest = { editingDomain = null }) {
+            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Text(L.vfx.studio.editDomain, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = editSlugText, onValueChange = { editSlugText = it },
+                        label = { Text(L.vfx.studio.domainName) }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = editPublicText, onValueChange = { editPublicText = it },
+                        label = { Text(L.vfx.studio.publicDomain) }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    Button(onClick = {
+                        val renamed = VfxDomains.rename(editingNow.folder, editSlugText)
+                        VfxDomains.savePublicDomain(renamed, editPublicText)
+                        domainsTick++
+                        editingDomain = null
+                        Toast.makeText(context, L.vfx.studio.domainSaved, Toast.LENGTH_SHORT).show()
+                    }, modifier = Modifier.fillMaxWidth()) { Text(L.vfx.studio.saveDomain) }
+                    TextButton(onClick = { editingDomain = null }, modifier = Modifier.fillMaxWidth()) { Text(L.common.close) }
+                }
+            }
         }
     }
 
@@ -549,6 +707,24 @@ fun VfxStudioScreen(
                         label = { Text(L.vfx.studio.model) }, singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = mediaModelText, onValueChange = { mediaModelText = it },
+                        label = { Text(L.vfx.studio.mediaModel) }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (provider.free) {
+                        FreeModelChips(mediaModelText) { mediaModelText = it }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = codeModelText, onValueChange = { codeModelText = it },
+                        label = { Text(L.vfx.studio.codeModel) }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (provider.free) {
+                        FreeModelChips(codeModelText) { codeModelText = it }
+                    }
                     if (provider.models.isNotEmpty()) {
                         Spacer(Modifier.height(8.dp))
                         Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -571,6 +747,7 @@ fun VfxStudioScreen(
                     Spacer(Modifier.height(10.dp))
                     Button(onClick = {
                         VfxPrefs.save(appContext, providerId, modelText, keyText, endpointText)
+                        VfxPrefs.savePurposeModels(appContext, mediaModelText, codeModelText)
                         Toast.makeText(context, L.vfx.studio.brainSaved, Toast.LENGTH_SHORT).show()
                     }) { Text(L.vfx.studio.saveBrain) }
                 }
@@ -791,6 +968,26 @@ fun VfxStudioScreen(
                                 }
                             }
                         }
+                        val mediaFile = current.file
+                        if (mediaFile != null && (current.kind == "video" || current.kind == "image")) {
+                            Surface(shape = RoundedCornerShape(999.dp), color = MaterialTheme.colorScheme.surface, onClick = {
+                                scope.launch {
+                                    val pack = withContext(Dispatchers.IO) {
+                                        val p = VfxAutoPost.analyze(lastPrompt.ifBlank { current.title }, current.kind, mediaFile)
+                                        VfxAutoPost.savePack(mediaFile, p)
+                                        p
+                                    }
+                                    autoPack = pack
+                                    autoPackFile = mediaFile
+                                }
+                            }) {
+                                Row(modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Outlined.Send, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(L.vfx.studio.autoPost, style = MaterialTheme.typography.labelLarge)
+                                }
+                            }
+                        }
                         val liveTarget = openTarget?.takeIf { VfxLiveDeploy.isLiveServable(it) }
                         if (liveTarget != null) {
                             Surface(shape = RoundedCornerShape(999.dp), color = MaterialTheme.colorScheme.surface, onClick = {
@@ -847,6 +1044,10 @@ fun VfxStudioScreen(
         }
 
         Spacer(Modifier.height(20.dp))
+        OutlinedButton(onClick = { showDomains = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(L.vfx.studio.myDomains)
+        }
+        Spacer(Modifier.height(10.dp))
         Text(L.vfx.studio.creations, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
         val creations = remember(historyTick) { VfxFiles.list(appContext) }
@@ -895,6 +1096,29 @@ fun VfxStudioScreen(
             }
         }
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun FreeModelChips(current: String, onPick: (String) -> Unit) {
+    Spacer(Modifier.height(6.dp))
+    Text(L.vfx.studio.freeNoKey, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+    Spacer(Modifier.height(4.dp))
+    Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (model in listOf("openai-fast", "openai-large")) {
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = if (current == model) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                onClick = { onPick(model) }
+            ) {
+                Text(
+                    model,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (current == model) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
     }
 }
 

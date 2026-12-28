@@ -87,6 +87,7 @@ import ai.antigem.data.vfx.VfxCodeEngine
 import ai.antigem.data.vfx.VfxAiVideo
 import ai.antigem.data.vfx.VfxAutoPost
 import ai.antigem.data.vfx.VfxDomains
+import ai.antigem.data.vfx.VfxGithubPages
 import ai.antigem.data.vfx.VfxLiveDeploy
 import ai.antigem.data.vfx.VfxAnimationEngine
 import ai.antigem.data.vfx.VfxCatalog
@@ -219,6 +220,11 @@ fun VfxStudioScreen(
     var editingDomain by remember { mutableStateOf<VfxDomains.Entry?>(null) }
     var editSlugText by remember { mutableStateOf("") }
     var editPublicText by remember { mutableStateOf("") }
+    var showGhSetup by remember { mutableStateOf(false) }
+    var ghUserText by remember { mutableStateOf("") }
+    var ghTokenText by remember { mutableStateOf("") }
+    var ghTargetFolder by remember { mutableStateOf<File?>(null) }
+    var ghTargetSlug by remember { mutableStateOf("") }
 
     var providerId by remember { mutableStateOf(VfxPrefs.providerId(appContext)) }
     var modelText by remember { mutableStateOf(VfxPrefs.modelId(appContext)) }
@@ -240,6 +246,22 @@ fun VfxStudioScreen(
     LaunchedEffect(mode) { useOnline = mode == VfxMode.CHAT || mode == VfxMode.VIDEO }
 
     fun setStatus(text: String) { scope.launch { status = text } }
+
+    fun deployToGithub(folder: File, slug: String) {
+        scope.launch {
+            Toast.makeText(context, L.vfx.studio.ghDeploying, Toast.LENGTH_LONG).show()
+            val url = runCatching {
+                withContext(Dispatchers.IO) { VfxGithubPages.deploy(appContext, folder, slug) }
+            }.getOrElse { e ->
+                Toast.makeText(context, (e.message ?: "GitHub deploy fail").take(180), Toast.LENGTH_LONG).show()
+                null
+            }
+            if (url != null) {
+                domainsTick++
+                Toast.makeText(context, L.vfx.studio.ghLive + " " + url, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
 
     fun generate() {
         val idea = prompt.trim().ifBlank {
@@ -541,6 +563,17 @@ fun VfxStudioScreen(
                                         editSlugText = entry.slug
                                         editPublicText = entry.publicDomain
                                     }) { Text(L.vfx.studio.editDomain) }
+                                    TextButton(onClick = {
+                                        if (VfxGithubPages.token(appContext).isBlank()) {
+                                            ghTargetFolder = entry.folder
+                                            ghTargetSlug = entry.slug
+                                            ghUserText = VfxGithubPages.username(appContext)
+                                            ghTokenText = ""
+                                            showGhSetup = true
+                                        } else {
+                                            deployToGithub(entry.folder, entry.slug)
+                                        }
+                                    }) { Text(L.vfx.studio.ghPages) }
                                 }
                                 val mainForSwitch = entry.mainFile
                                 if (mainForSwitch != null) {
@@ -599,6 +632,39 @@ fun VfxStudioScreen(
                         Toast.makeText(context, L.vfx.studio.domainSaved, Toast.LENGTH_SHORT).show()
                     }, modifier = Modifier.fillMaxWidth()) { Text(L.vfx.studio.saveDomain) }
                     TextButton(onClick = { editingDomain = null }, modifier = Modifier.fillMaxWidth()) { Text(L.common.close) }
+                }
+            }
+        }
+    }
+
+    if (showGhSetup) {
+        Dialog(onDismissRequest = { showGhSetup = false }) {
+            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
+                Column(modifier = Modifier.padding(18.dp).verticalScroll(rememberScrollState())) {
+                    Text(L.vfx.studio.ghPages, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(6.dp))
+                    Text(L.vfx.studio.ghSetupHint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = ghUserText, onValueChange = { ghUserText = it },
+                        label = { Text(L.vfx.studio.ghUsername) }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = ghTokenText, onValueChange = { ghTokenText = it },
+                        label = { Text(L.vfx.studio.ghToken) }, singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    Button(onClick = {
+                        VfxGithubPages.save(appContext, ghUserText, ghTokenText)
+                        showGhSetup = false
+                        val f = ghTargetFolder
+                        if (f != null) deployToGithub(f, ghTargetSlug)
+                    }, modifier = Modifier.fillMaxWidth()) { Text(L.vfx.studio.ghDeploySave) }
+                    TextButton(onClick = { showGhSetup = false }, modifier = Modifier.fillMaxWidth()) { Text(L.common.close) }
                 }
             }
         }

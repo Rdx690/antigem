@@ -73,6 +73,7 @@ object VfxLiveDeploy {
         File(folder, "stop-live.sh").writeText(fill(STOP_LIVE, safe, slug))
         File(folder, "live-domain.sh").writeText(fill(LIVE_DOMAIN, safe, slug))
         File(folder, "deploy-cloud.sh").writeText(fill(CLOUD_DEPLOY, safe, slug))
+        File(folder, "deploy-github.sh").writeText(fill(GITHUB_DEPLOY, safe, slug))
         File(folder, "DEPLOY_TERMUX.txt").writeText(deployGuide(folder, safe, slug))
         val command = if (mainFile.name == "server.js") {
             "node server.js"
@@ -112,6 +113,11 @@ object VfxLiveDeploy {
         appendLine("Lekin Cloudflare Pages pe daal do to site 24x7 online rahegi:")
         appendLine("   bash deploy-cloud.sh   (Termux me; pehli baar free Cloudflare login manga jayega)")
         appendLine("   Phir https://<slug>.pages.dev wala link hamesha chalega, phone off pe bhi.")
+        appendLine()
+        appendLine("## GitHub Pages (free hamesha-online domain, Termux se)")
+        appendLine("   bash deploy-github.sh   — gh CLI se repo banega + Pages on hoga;")
+        appendLine("   site https://<username>.github.io/<slug>/ par 24x7 online rahegi.")
+        appendLine("   App se ek tap: My Domains me us project ka 'GitHub Pages' button.")
         appendLine()
         appendLine("## Band karne ke liye")
         appendLine("   bash stop-live.sh      (Termux)")
@@ -305,6 +311,25 @@ echo "Pehli baar browser se FREE Cloudflare login manga jayega, phir deploy hoga
 wrangler pages deploy . --project-name "%%SLUG%%"
 echo "Upar mila https://%%SLUG%%.pages.dev link = hamesha online domain."
 echo "Tip: My Domains me Edit karke ye public URL save kar do."
+"""
+
+    private const val GITHUB_DEPLOY = """
+#!/usr/bin/env bash
+# %%TITLE%% — GitHub Pages deploy: free hamesha-online domain (phone off pe bhi).
+cd "%%D%%(dirname "%%D%%0")" || exit 1
+command -v gh >/dev/null 2>&1 || pkg install -y gh
+gh auth status >/dev/null 2>&1 || gh auth login
+REPO="%%SLUG%%"
+if [ ! -d .git ]; then
+  git init -b main
+  git add -A
+  git commit -m "Deploy site"
+fi
+gh repo view "%%D%%REPO" >/dev/null 2>&1 || gh repo create "%%D%%REPO" --public --source=. --remote=origin --push
+git push origin HEAD:main 2>/dev/null || true
+gh api -X POST "repos/{owner}/%%D%%REPO/pages" -f "source[branch]=main" >/dev/null 2>&1 || true
+echo "Site live hogi (2-3 minute): https://%%D%%(gh api user -q .login).github.io/%%D%%REPO/"
+echo "My Domains me Edit karke ye URL save kar dena."
 """
 
     private const val LIVE_DOMAIN = """

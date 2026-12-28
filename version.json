@@ -1,11 +1,11 @@
 {
-  "version_code": 179,
-  "version_name": "2.1.4",
+  "version_code": 180,
+  "version_name": "2.1.5",
   "min_supported_version_code": 2,
   "changelog": [
-    "NEW Always Online system: mark any deployment Always Online in My Domains and the app restarts it automatically after a phone reboot — domains come back on their own, and tunnels relaunch whenever the network returns",
-    "Termux boot starter: the deploy kit now installs a Termux:Boot hook so a rebooted phone brings the live server and public domain back automatically",
-    "Cloud deploy kit: deploy-cloud.sh puts your HTML on free Cloudflare Pages — a pages.dev domain that stays online 24x7 even when the phone is off or out of network"
+    "NEW GitHub Pages domains: deploy any HTML project in one tap from My Domains to a permanent https://<username>.github.io/<project>/ site — free hosting that stays online 24x7 even when the phone is off, with the URL saved as the project's domain",
+    "Always Online system: mark a deployment Always Online and it auto-restarts after reboot (in-app boot restore + Termux:Boot starter in the deploy kit), with tunnels relaunching when the network returns",
+    "Cloud deploy kit: deploy-cloud.sh puts HTML on free Cloudflare Pages for a pages.dev domain that never depends on the phone"
   ],
   "is_critical": false,
   "beta": {

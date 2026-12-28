@@ -1,5 +1,8 @@
 package ai.antigem.data.vfx
 
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 
 /**
@@ -29,6 +32,38 @@ object VfxLiveDeploy {
     fun isLiveServable(mainFile: File): Boolean =
         mainFile.extension.lowercase() in setOf("html", "htm") || mainFile.name == "server.js"
 
+    // ------------------------------------------------ Always Online (saved deployments)
+
+    data class AlwaysDeployment(val folderPath: String, val command: String, val name: String)
+
+    private const val LIVE_PREFS = "vfx_live_prefs"
+    private const val KEY_ALWAYS = "always_online"
+
+    fun alwaysOnlineList(context: Context): List<AlwaysDeployment> {
+        val raw = context.getSharedPreferences(LIVE_PREFS, Context.MODE_PRIVATE).getString(KEY_ALWAYS, "") ?: ""
+        if (raw.isBlank()) return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                AlwaysDeployment(o.optString("folder"), o.optString("command"), o.optString("name"))
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun isAlwaysOnline(context: Context, folderPath: String): Boolean =
+        alwaysOnlineList(context).any { it.folderPath == folderPath }
+
+    fun setAlwaysOnline(context: Context, folderPath: String, command: String, name: String, on: Boolean) {
+        val list = alwaysOnlineList(context).filter { it.folderPath != folderPath }.toMutableList()
+        if (on) list += AlwaysDeployment(folderPath, command, name)
+        val arr = JSONArray()
+        list.forEach {
+            arr.put(JSONObject().put("folder", it.folderPath).put("command", it.command).put("name", it.name))
+        }
+        context.getSharedPreferences(LIVE_PREFS, Context.MODE_PRIVATE).edit().putString(KEY_ALWAYS, arr.toString()).apply()
+    }
+
     fun prepare(mainFile: File, title: String): LivePlan {
         val folder = mainFile.parentFile ?: mainFile.absoluteFile.parentFile
         val slug = slugOf(folder)
@@ -37,6 +72,7 @@ object VfxLiveDeploy {
         File(folder, "start-live.sh").writeText(fill(START_LIVE, safe, slug))
         File(folder, "stop-live.sh").writeText(fill(STOP_LIVE, safe, slug))
         File(folder, "live-domain.sh").writeText(fill(LIVE_DOMAIN, safe, slug))
+        File(folder, "deploy-cloud.sh").writeText(fill(CLOUD_DEPLOY, safe, slug))
         File(folder, "DEPLOY_TERMUX.txt").writeText(deployGuide(folder, safe, slug))
         val command = if (mainFile.name == "server.js") {
             "node server.js"
@@ -70,6 +106,12 @@ object VfxLiveDeploy {
         appendLine("  localhost.run / serveo auto-try hote hain; ngrok ke liye free token config karo;")
         appendLine("  restart karta hai — domain hamesha chalu rehta hai jab tak internet ON hai.")
         appendLine("  Ek saath local + public:  PUBLIC=1 bash start-live.sh")
+        appendLine()
+        appendLine("## HAMESHA ONLINE — phone band ho tab bhi chalega (Cloud deploy)")
+        appendLine("Phone band ya network off ho to phone wala server online nahi reh sakta.")
+        appendLine("Lekin Cloudflare Pages pe daal do to site 24x7 online rahegi:")
+        appendLine("   bash deploy-cloud.sh   (Termux me; pehli baar free Cloudflare login manga jayega)")
+        appendLine("   Phir https://<slug>.pages.dev wala link hamesha chalega, phone off pe bhi.")
         appendLine()
         appendLine("## Band karne ke liye")
         appendLine("   bash stop-live.sh      (Termux)")
@@ -216,6 +258,15 @@ if [ "%%D%%{PUBLIC:-0}" = "1" ]; then
   echo %%D%%! > domain.pid
   echo "Public domain bhi ON hai — domain.log me random domain link dikhega."
 fi
+if command -v termux-wake-lock >/dev/null 2>&1; then
+  mkdir -p "%%D%%HOME/.termux/boot" 2>/dev/null
+  BOOT_FILE="%%D%%HOME/.termux/boot/vfx-live"
+  printf '%s\n' '#!/data/data/com.termux/files/usr/bin/bash' > "%%D%%BOOT_FILE"
+  printf 'for i in 1 2 3 4 5 6 7 8 9 10 11 12; do [ -d "%s" ] && break; sleep 5; done\n' "%%D%%PWD" >> "%%D%%BOOT_FILE"
+  printf 'cd "%s" && bash start-live.sh\n' "%%D%%PWD" >> "%%D%%BOOT_FILE"
+  chmod +x "%%D%%BOOT_FILE"
+  echo "Always-Online ON: phone reboot ke baad Termux:Boot is project ko auto-start karega."
+fi
 sleep 2
 echo "--- LIVE chal gaya ---"
 cat live.log
@@ -242,6 +293,18 @@ command -v pkill >/dev/null 2>&1 && pkill -f localhost.run 2>/dev/null
 command -v pkill >/dev/null 2>&1 && pkill -f serveo.net 2>/dev/null
 command -v termux-wake-unlock >/dev/null 2>&1 && termux-wake-unlock
 echo "Live band ho gaya."
+"""
+
+    private const val CLOUD_DEPLOY = """
+#!/usr/bin/env bash
+# %%TITLE%% — Cloudflare Pages deploy: phone band ho ya network off,
+# site phir bhi 24x7 ONLINE rahegi (free Cloudflare hosting).
+cd "%%D%%(dirname "%%D%%0")" || exit 1
+command -v wrangler >/dev/null 2>&1 || npm install -g wrangler
+echo "Pehli baar browser se FREE Cloudflare login manga jayega, phir deploy hoga..."
+wrangler pages deploy . --project-name "%%SLUG%%"
+echo "Upar mila https://%%SLUG%%.pages.dev link = hamesha online domain."
+echo "Tip: My Domains me Edit karke ye public URL save kar do."
 """
 
     private const val LIVE_DOMAIN = """

@@ -44,6 +44,7 @@ import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Button
+import androidx.compose.material3.Switch
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Checkbox
@@ -540,6 +541,27 @@ fun VfxStudioScreen(
                                         editSlugText = entry.slug
                                         editPublicText = entry.publicDomain
                                     }) { Text(L.vfx.studio.editDomain) }
+                                }
+                                val mainForSwitch = entry.mainFile
+                                if (mainForSwitch != null) {
+                                    Spacer(Modifier.height(4.dp))
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(L.vfx.studio.alwaysOnline, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                                        Switch(
+                                            checked = VfxLiveDeploy.isAlwaysOnline(appContext, entry.folder.absolutePath),
+                                            onCheckedChange = { on ->
+                                                scope.launch {
+                                                    if (on) {
+                                                        val plan = withContext(Dispatchers.IO) { VfxLiveDeploy.prepare(mainForSwitch, entry.slug) }
+                                                        VfxLiveDeploy.setAlwaysOnline(appContext, plan.folder.absolutePath, plan.command, plan.slug, true)
+                                                    } else {
+                                                        VfxLiveDeploy.setAlwaysOnline(appContext, entry.folder.absolutePath, "", "", false)
+                                                    }
+                                                    domainsTick++
+                                                }
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }

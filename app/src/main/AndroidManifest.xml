@@ -732,6 +732,14 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+        <!-- Always Online: reboot ke baad saved Live deployments wapas shuru karo -->
+        <receiver
+            android:name="ai.antigem.data.vfx.VfxBootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
         <!-- Android drops alarms on reboot (and shifts them on clock / time-zone changes): set them again -->
         <receiver
             android:name="ai.antigem.data.miniapps.MiniAppBootReceiver"

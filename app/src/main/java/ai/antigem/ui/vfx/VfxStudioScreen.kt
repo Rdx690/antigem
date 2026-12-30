@@ -88,6 +88,7 @@ import ai.antigem.data.vfx.VfxAiVideo
 import ai.antigem.data.vfx.VfxAutoPost
 import ai.antigem.data.vfx.VfxDomains
 import ai.antigem.data.vfx.VfxGithubPages
+import ai.antigem.data.vfx.VfxVps
 import ai.antigem.data.vfx.VfxLiveDeploy
 import ai.antigem.data.vfx.VfxAnimationEngine
 import ai.antigem.data.vfx.VfxCatalog
@@ -225,6 +226,13 @@ fun VfxStudioScreen(
     var ghTokenText by remember { mutableStateOf("") }
     var ghTargetFolder by remember { mutableStateOf<File?>(null) }
     var ghTargetSlug by remember { mutableStateOf("") }
+    var showVps by remember { mutableStateOf(false) }
+    var vpsTick by remember { mutableIntStateOf(0) }
+    var vpsWebTitle by remember { mutableStateOf("") }
+    var vpsCmdName by remember { mutableStateOf("") }
+    var vpsCmdText by remember { mutableStateOf("") }
+    var vpsChat by remember { mutableStateOf("") }
+    var vpsLog by remember { mutableStateOf("") }
 
     var providerId by remember { mutableStateOf(VfxPrefs.providerId(appContext)) }
     var modelText by remember { mutableStateOf(VfxPrefs.modelId(appContext)) }
@@ -262,6 +270,105 @@ fun VfxStudioScreen(
             }
         }
     }
+
+    fun vpsAppend(text: String) { vpsLog = (vpsLog + "\n" + text).trim() }
+
+    fun vpsChatSend(rawInput: String) {
+        val raw = rawInput.trim()
+        if (raw.isBlank()) return
+        vpsAppend("You: " + raw)
+        val low = raw.lowercase()
+        val services = VfxVps.services(appContext)
+        val target = services.firstOrNull { low.contains(it.name.lowercase()) }
+        val web = services.firstOrNull { it.kind == "web" }
+        when {
+            low.contains("status") || low.contains("list") -> vpsAppend(VfxVps.statusReport(appContext))
+            low.contains("stop all") || low.contains("sab band") || low.contains("sab stop") -> {
+                services.forEach { VfxVps.stop(it) }
+                vpsTick++
+                vpsAppend("Sab services ko stop signal bhej diya.")
+            }
+            low.contains("start all") || low.contains("sab start") || low.contains("sab chalu") -> {
+                services.forEach { VfxVps.start(appContext, it) }
+                vpsTick++
+                vpsAppend("Sab services start kar di. Upar list me status aur Terminal button se output dikhega.")
+            }
+            (low.contains("stop") || low.contains("band")) && target != null -> {
+                VfxVps.stop(target)
+                vpsTick++
+                vpsAppend(target.name + " band kar diya.")
+            }
+            (low.contains("start") || low.contains("chalu") || low.contains("shuru")) && target != null -> {
+                VfxVps.start(appContext, target)
+                vpsTick++
+                vpsAppend(target.name + " start ho gaya.")
+            }
+            (low.contains("stop") || low.contains("band")) && target == null && web != null && VfxVps.isRunning(web) -> {
+                VfxVps.stop(web)
+                vpsTick++
+                vpsAppend(web.name + " band kar diya.")
+            }
+            (low.contains("start") || low.contains("chalu")) && target == null && web != null -> {
+                VfxVps.start(appContext, web)
+                vpsTick++
+                vpsAppend(web.name + " start ho gaya. Terminal button se output dekho.")
+            }
+            low.contains("deploy") && low.contains("github") -> {
+                if (web == null) {
+                    vpsAppend("Pehle ek Web Server service banao, phir GitHub deploy hoga.")
+                } else if (VfxGithubPages.token(appContext).isBlank()) {
+                    ghTargetFolder = File(web.folderPath)
+                    ghTargetSlug = File(web.folderPath).name
+                    ghUserText = VfxGithubPages.username(appContext)
+                    ghTokenText = ""
+                    showGhSetup = true
+                    vpsAppend("GitHub token setup khul gaya hai - token daal ke Save & Deploy karo.")
+                } else {
+                    vpsAppend("GitHub Pages deploy shuru...")
+                    deployToGithub(File(web.folderPath), File(web.folderPath).name)
+                }
+            }
+            low.contains("setup") || low.contains("real vps") || low.contains("asli vps") -> {
+                scope.launch {
+                    val f = withContext(Dispatchers.IO) { VfxVps.writeSetupScript(appContext) }
+                    vpsAppend("Asli VPS setup script taiyar hai: " + f.absolutePath + "\nIse free Ubuntu/Debian VPS (Oracle Cloud Always Free / Hetzner) par chalao - site wahan 24x7 online rahegi, phone band ho tab bhi. Files bhejne ka tarika script ke andar likha hai.")
+                }
+            }
+            low.contains("terminal") || low.contains("connect") -> {
+                val entry = services.firstNotNullOfOrNull { VfxVps.runningEntry(it) }
+                if (entry != null) {
+                    ai.antigem.data.run.RunPanel.show(entry.id)
+                    vpsAppend("Terminal khul gaya hai - " + entry.name + " ka live output dikh raha hoga.")
+                } else {
+                    vpsAppend("Abhi koi service running nahi hai - pehle start karo, phir terminal khulega.")
+                }
+            }
+            low.contains("domain") || low.contains("public") || low.contains("online karo") -> {
+                if (web == null) {
+                    vpsAppend("Public domain ke liye pehle ek Web Server banao. Web service ko GitHub Pages par deploy karne se domain hamesha online rahega (phone band ho tab bhi).")
+                } else {
+                    val dom = VfxVps.publicDomain(web)
+                    vpsAppend(if (dom.isNotBlank()) "Public domain: " + dom else "Abhi " + web.name + " ka koi public domain nahi hai. Uske card par GitHub Pages dabao - username.github.io wala hamesha-online domain banega. Local link: " + VfxVps.localUrl(web))
+                }
+            }
+            else -> {
+                vpsAppend("Soch raha hoon...")
+                scope.launch {
+                    val ans = runCatching {
+                        withContext(Dispatchers.IO) {
+                            VfxAiClient.ask(
+                                appContext,
+                                VfxAiClient.systemPromptFor(VfxMode.CODE) + "\nTum VFX AI VPS assistant ho. VPS status:\n" + VfxVps.statusReport(appContext) + "\nHinglish me short jawab do aur sahi commands batao (status, start/stop, deploy github, setup).",
+                                raw, maxTokens = 500, mode = VfxMode.CODE
+                            )
+                        }
+                    }.getOrNull()
+                    vpsAppend("VPS AI: " + (ans?.takeIf { it.isNotBlank() } ?: "Abhi jawab nahi de paya (internet/AI key check karo). Ye commands try karo: status, start <naam>, stop all, deploy github, setup."))
+                }
+            }
+        }
+    }
+
 
     fun generate() {
         val idea = prompt.trim().ifBlank {
@@ -601,6 +708,137 @@ fun VfxStudioScreen(
                         Spacer(Modifier.height(10.dp))
                     }
                     TextButton(onClick = { showDomains = false }, modifier = Modifier.fillMaxWidth()) { Text(L.common.close) }
+                }
+            }
+        }
+    }
+    if (showVps) {
+        val vpsServices = remember(vpsTick, showVps) { if (showVps) VfxVps.services(appContext) else emptyList() }
+        val vpsRunningCount = vpsServices.count { VfxVps.isRunning(it) }
+        Dialog(onDismissRequest = { showVps = false }) {
+            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
+                Column(modifier = Modifier.padding(18.dp).verticalScroll(rememberScrollState())) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(L.vfx.studio.myVps, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { vpsTick++ }) { Text(L.vfx.studio.vpsRefresh) }
+                    }
+                    Text("Ubuntu 24.04 - " + vpsRunningCount + "/" + vpsServices.size + " running - IP " + VfxVps.localIp(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedTextField(value = vpsWebTitle, onValueChange = { vpsWebTitle = it }, label = { Text(L.vfx.studio.vpsWebName) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(8.dp))
+                    Button(onClick = {
+                        scope.launch {
+                            val t = vpsWebTitle.trim().ifBlank { "My Website" }
+                            withContext(Dispatchers.IO) { VfxVps.createWebServer(appContext, t, null) }
+                            vpsWebTitle = ""
+                            vpsTick++
+                            vpsAppend(t + " web server ban gaya. Start dabao, phir Terminal se output dekho.")
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(L.vfx.studio.vpsNewWeb) }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(value = vpsCmdName, onValueChange = { vpsCmdName = it }, label = { Text(L.vfx.studio.vpsCmdName) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(value = vpsCmdText, onValueChange = { vpsCmdText = it }, label = { Text(L.vfx.studio.vpsCmdText) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = {
+                        scope.launch {
+                            val n = vpsCmdName.trim().ifBlank { "Service" }
+                            val c = vpsCmdText.trim()
+                            if (c.isBlank()) {
+                                vpsAppend("Pehle command likho (jaise: python3 bot.py).")
+                            } else {
+                                withContext(Dispatchers.IO) { VfxVps.createCommand(appContext, n, c) }
+                                vpsCmdName = ""
+                                vpsCmdText = ""
+                                vpsTick++
+                                vpsAppend(n + " service ban gayi.")
+                            }
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(L.vfx.studio.vpsNewCmd) }
+                    Spacer(Modifier.height(12.dp))
+                    if (vpsServices.isEmpty()) {
+                        Text(L.vfx.studio.vpsEmpty, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    for (svc in vpsServices) {
+                        val entry = VfxVps.runningEntry(svc)
+                        Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    Text(svc.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        if (entry != null) L.vfx.studio.vpsRunning + " - " + VfxVps.uptimeText(entry.startedAt) else L.vfx.studio.vpsStopped,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (entry != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    if (svc.kind == "web") {
+                                        Text(VfxVps.localUrl(svc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        val dom = VfxVps.publicDomain(svc)
+                                        if (dom.isNotBlank()) Text(dom, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                                    }
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (entry != null) {
+                                        TextButton(onClick = { VfxVps.stop(svc); vpsTick++ }) { Text(L.vfx.studio.vpsStop) }
+                                    } else {
+                                        TextButton(onClick = { VfxVps.start(appContext, svc); vpsTick++; vpsAppend(svc.name + " start ho gaya.") }) { Text(L.vfx.studio.vpsStart) }
+                                    }
+                                    TextButton(onClick = {
+                                        val e = VfxVps.runningEntry(svc)
+                                        if (e != null) ai.antigem.data.run.RunPanel.show(e.id)
+                                        else vpsAppend(svc.name + " running nahi hai - pehle Start karo.")
+                                    }) { Text(L.vfx.studio.vpsTerminal) }
+                                    if (svc.kind == "web") {
+                                        TextButton(onClick = {
+                                            if (VfxGithubPages.token(appContext).isBlank()) {
+                                                ghTargetFolder = File(svc.folderPath)
+                                                ghTargetSlug = File(svc.folderPath).name
+                                                ghUserText = VfxGithubPages.username(appContext)
+                                                ghTokenText = ""
+                                                showGhSetup = true
+                                            } else {
+                                                vpsAppend("GitHub Pages deploy shuru...")
+                                                deployToGithub(File(svc.folderPath), File(svc.folderPath).name)
+                                            }
+                                        }) { Text(L.vfx.studio.vpsGitHub) }
+                                    }
+                                    TextButton(onClick = { VfxVps.remove(appContext, svc); vpsTick++ }) { Text(L.vfx.studio.vpsDelete) }
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Switch(checked = svc.autoStart, onCheckedChange = { on -> VfxVps.setAutoStart(appContext, svc, on); vpsTick++ })
+                                    Text(L.vfx.studio.alwaysOnline, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(L.vfx.studio.vpsChatTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(6.dp))
+                    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            if (vpsLog.isBlank()) L.vfx.studio.vpsChatHint else vpsLog,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(10.dp).height(170.dp).verticalScroll(rememberScrollState())
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(value = vpsChat, onValueChange = { vpsChat = it }, label = { Text(L.vfx.studio.vpsChatHint) }, singleLine = true, modifier = Modifier.weight(1f))
+                        Button(onClick = { val t = vpsChat; vpsChat = ""; vpsChatSend(t) }) { Text(L.vfx.studio.vpsSend) }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Row {
+                        TextButton(onClick = { vpsChatSend("status") }) { Text("Status") }
+                        TextButton(onClick = { vpsChatSend("start all") }) { Text("Start all") }
+                        TextButton(onClick = { vpsChatSend("stop all") }) { Text("Stop all") }
+                    }
+                    Row {
+                        TextButton(onClick = { vpsChatSend("deploy github") }) { Text("GitHub deploy") }
+                        TextButton(onClick = { vpsChatSend("setup real vps") }) { Text("Setup script") }
+                        TextButton(onClick = { vpsChatSend("terminal connect") }) { Text("Terminal connect") }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(L.vfx.studio.vpsNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(onClick = { showVps = false }, modifier = Modifier.fillMaxWidth()) { Text(L.common.close) }
                 }
             }
         }
@@ -1134,6 +1372,10 @@ fun VfxStudioScreen(
         Spacer(Modifier.height(20.dp))
         OutlinedButton(onClick = { showDomains = true }, modifier = Modifier.fillMaxWidth()) {
             Text(L.vfx.studio.myDomains)
+        }
+        Spacer(Modifier.height(10.dp))
+        OutlinedButton(onClick = { showVps = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(L.vfx.studio.myVps)
         }
         Spacer(Modifier.height(10.dp))
         Text(L.vfx.studio.creations, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)

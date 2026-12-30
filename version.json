@@ -1,11 +1,11 @@
 {
-  "version_code": 180,
-  "version_name": "2.1.5",
+  "version_code": 181,
+  "version_name": "2.1.6",
   "min_supported_version_code": 2,
   "changelog": [
-    "NEW GitHub Pages domains: deploy any HTML project in one tap from My Domains to a permanent https://<username>.github.io/<project>/ site — free hosting that stays online 24x7 even when the phone is off, with the URL saved as the project's domain",
-    "Always Online system: mark a deployment Always Online and it auto-restarts after reboot (in-app boot restore + Termux:Boot starter in the deploy kit), with tunnels relaunching when the network returns",
-    "Cloud deploy kit: deploy-cloud.sh puts HTML on free Cloudflare Pages for a pages.dev domain that never depends on the phone"
+    "NEW My VPS: your own Ubuntu-style virtual server inside the app - create a Web Server or a Command Service (bot/script), start/stop anytime, watch live output in Terminal, and control everything from VPS Chat (status batao, sab start karo, stop all, deploy github, setup)",
+    "VPS services run in the background with wake lock; Auto-start ON restarts them after reboot, and mobile data OFF does not affect hotspot/Wi-Fi access. Phone band ho tab bhi online chahiye to web service ko one-tap GitHub Pages par deploy karo",
+    "Real-server kit: VPS Chat me 'setup' likhne se setup-vps.sh (systemd) banta hai free Ubuntu/Debian VPS (Oracle Cloud Always Free) par chalane ke liye - true 24x7 hosting"
   ],
   "is_critical": false,
   "beta": {

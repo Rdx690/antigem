@@ -7,6 +7,24 @@ edit it by hand.
 For what the app can do today, see the [README](README.md) and the [docs](https://antigem.github.io/docs/). The whole
 documentation as one text file, for AI tools: [llms-full.txt](https://antigem.github.io/llms-full.txt).
 
+## 2.1.6 · 2026-12-30
+
+1. NEW My VPS: your own Ubuntu-style virtual server inside the app - create a Web Server or a Command Service (bot/script), start/stop anytime, watch live output in Terminal, and control everything from VPS Chat (status batao, sab start karo, stop all, deploy github, setup)
+2. VPS services run in the background with wake lock; Auto-start ON restarts them after reboot, and mobile data OFF does not affect hotspot/Wi-Fi access. Phone band ho tab bhi online chahiye to web service ko one-tap GitHub Pages par deploy karo
+3. Real-server kit: VPS Chat me 'setup' likhne se setup-vps.sh (systemd) banta hai free Ubuntu/Debian VPS (Oracle Cloud Always Free) par chalane ke liye - true 24x7 hosting
+
+## 2.1.5 · 2026-12-28
+
+1. NEW GitHub Pages domains: deploy any HTML project in one tap from My Domains to a permanent https://<username>.github.io/<project>/ site — free hosting that stays online 24x7 even when the phone is off, with the URL saved as the project's domain
+2. Always Online system: mark a deployment Always Online and it auto-restarts after reboot (in-app boot restore + Termux:Boot starter in the deploy kit), with tunnels relaunching when the network returns
+3. Cloud deploy kit: deploy-cloud.sh puts HTML on free Cloudflare Pages for a pages.dev domain that never depends on the phone
+
+## 2.1.4 · 2026-12-28
+
+1. NEW Always Online system: mark any deployment Always Online in My Domains and the app restarts it automatically after a phone reboot — domains come back on their own, and tunnels relaunch whenever the network returns
+2. Termux boot starter: the deploy kit now installs a Termux:Boot hook so a rebooted phone brings the live server and public domain back automatically
+3. Cloud deploy kit: deploy-cloud.sh puts your HTML on free Cloudflare Pages — a pages.dev domain that stays online 24x7 even when the phone is off or out of network
+
 ## 2.1.3 · 2026-12-26
 
 1. NEW VFX AI logo everywhere: home-screen icon (all sizes), opening splash, About and update notifications now carry the new crown VFX AI badge
@@ -40,7 +58,7 @@ documentation as one text file, for AI tools: [llms-full.txt](https://antigem.gi
 7. Send any VFX script, song or game brief straight to your coding agent in chat and it builds the full project in the IDE
 8. Stronger update alerts: when a new version is released, a high-priority notification opens the in-app update dialog, and the app rechecks for updates the moment you tap it
 
-## 3.0.0-beta.3 (beta) · 2026-12-26
+## 3.0.0-beta.3 (beta) · 2026-12-30
 
 1. Follow Teams members’ tool calls, thinking and elapsed time live. Group chats now show avatars and group messages by sender
 2. Expand a member’s sessions in the sidebar to browse them in read-only mode, or review the work behind a reply. Long histories now load in pages to reduce memory use
@@ -94,7 +112,7 @@ documentation as one text file, for AI tools: [llms-full.txt](https://antigem.gi
 22. Plugins now refresh MCP schemas automatically after updates and show clearer errors when missing approval cancels an install or update
 23. Fixed a UI focus crash when removing focused views in lists, fixed sidebar lag when opening Settings, and fixed floating text selection and navigation pill positioning in right-to-left (Arabic) layouts
 
-## 3.0.0-alpha.2 (alpha) · 2026-12-26
+## 3.0.0-alpha.2 (alpha) · 2026-12-30
 
 1. Added more options to Settings. The update is still in progress.
 
